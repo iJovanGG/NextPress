@@ -1,0 +1,98 @@
+{
+  "viewports": {
+    "desktop": {
+      "core:html-757013e9-ca07-44da-87f0-40698f4c505b": {
+        "height": {
+          "value": {
+            "default": {
+              "size": 22,
+              "unit": "px"
+            }
+          }
+        }
+      },
+      "core:heading-23e03ae3-e7d0-488a-a8c8-efb5d90300eb": {
+        "titleTypography": {
+          "value": {
+            "default": {
+              "textAlign": "center"
+            }
+          }
+        },
+        "subheadingTypography": {
+          "value": {
+            "default": {
+              "textAlign": "center"
+            }
+          }
+        }
+      },
+      "core:container-f602532e-4e8a-416e-98d4-7067216f740b": {
+        "padding": {
+          "value": {
+            "default": {
+              "top": 0,
+              "left": 0,
+              "unit": "px",
+              "right": 0,
+              "bottom": 0,
+              "linked": true
+            }
+          }
+        },
+        "minHeight": {
+          "value": {
+            "default": {
+              "size": 100,
+              "unit": "vh"
+            }
+          }
+        },
+        "flexDirection": {
+          "value": {
+            "default": "column"
+          }
+        }
+      },
+      "core:container-ff76588a-5ec1-4208-a271-766944cbf863": {
+        "margin": {
+          "value": {
+            "default": {
+              "top": 200,
+              "unit": "px",
+              "linked": false
+            }
+          }
+        },
+        "padding": {
+          "value": {
+            "default": {
+              "top": 0,
+              "left": 0,
+              "unit": "px",
+              "right": 0,
+              "bottom": 0,
+              "linked": true
+            }
+          }
+        },
+        "flexDirection": {
+          "value": {
+            "default": "column"
+          }
+        }
+      }
+    }
+  },
+  "nodes": {
+    "core:html-757013e9-ca07-44da-87f0-40698f4c505b": {
+      "customCss": "this .horizon-line {\n  position: relative;\n  z-index: 2;\n  width: 100%;\n  height: 2px;\n  background: linear-gradient(\n    90deg,\n    transparent 0%,\n    #ff7e29 15%,\n    #fff6e0 50%,\n    #ff7e29 85%,\n    transparent 100%\n  );\n  box-shadow:\n    0 0 6px #fff6e0,\n    0 -4px 20px #ffc15e,\n    0 -14px 55px #ff7e29;\n}\n\n/* Intense core light spread right above the line */\nthis .horizon-line::after {\n  content: '';\n  position: absolute;\n  bottom: 0;\n  left: 5%;\n  right: 5%;\n  height: 90px;\n  background: radial-gradient(\n    ellipse 55% 100% at 50% 100%,\n    rgba(255, 246, 224, 0.65) 0%,\n    rgba(255, 193, 94, 0.45) 35%,\n    transparent 75%\n  );\n  filter: blur(14px);\n  pointer-events: none;\n}"
+    },
+    "core:heading-23e03ae3-e7d0-488a-a8c8-efb5d90300eb": {
+      "customCss": "this h1 {\n  font-size: clamp(2rem, 5vw, 4rem);\n  font-weight: 300;\n  letter-spacing: 0.25em;\n  text-shadow:\n    0 2px 18px rgba(255, 126, 41, 0.65),\n    0 0 42px rgba(255, 193, 94, 0.45);\n  }"
+    },
+    "core:container-ff76588a-5ec1-4208-a271-766944cbf863": {
+      "customCss": "this{\n  animation: horizonCycle 24s ease-in-out infinite;\n  }\n\nthis ::before {\n  content: '';\n  position: absolute;\n  bottom: 0;\n  background: radial-gradient(\n    ellipse 65% 85% at 50% 100%,\n    rgba(255, 126, 41, 0.42) 0%,\n    rgba(255, 193, 94, 0.16) 45%,\n    transparent 75%\n  );\n  filter: blur(28px);\n  pointer-events: none;\n}\n\n@keyframes horizonCycle {\n  0%, 100% {\n    filter: hue-rotate(0deg) saturate(1);\n  }\n  25% {\n    filter: hue-rotate(-42deg) saturate(1.15);\n  }\n  50% {\n    filter: hue-rotate(195deg) saturate(1.2);\n  }\n  75% {\n    filter: hue-rotate(125deg) saturate(1.05);\n  }\n}"
+    }
+  }
+}

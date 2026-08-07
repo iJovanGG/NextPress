@@ -1,0 +1,30 @@
+/* A box with a background video. Zero specificity, so the page CSS wins: its
+   position, and --np-bg-video, which the background type sets on each viewport. */
+:where(.np-bg-video-box) {
+  position: relative;
+  isolation: isolate;
+  --np-bg-video: none;
+}
+
+/* Behind the content and over the background color of the box. */
+.np-bg-video {
+  display: var(--np-bg-video, none);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* The overlay color of the video. It comes after the video, so it paints over it. */
+.np-bg-video-box::after {
+  content: "";
+  display: var(--np-bg-video, none);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--np-bg-video-overlay, transparent);
+  pointer-events: none;
+}

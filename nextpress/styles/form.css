@@ -1,0 +1,206 @@
+/* The look of a form: every part has an np-form__* class, and the colors come from the site colors and currentColor.
+   The layer sits below utilities, so a Tailwind class on a part still wins. */
+
+.np-form {
+  position: relative;
+  container-type: inline-size;
+}
+
+.np-form__field {
+  min-width: 0;
+}
+
+.np-form__label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: currentColor;
+}
+
+.np-form__required {
+  color: var(--color-error-500);
+}
+
+.np-form__description {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+.np-form__field-error {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  color: var(--color-error-600);
+
+  @variant dark {
+    color: var(--color-error-400);
+  }
+}
+
+/* The message on top of a form: a tinted banner with an accent edge and an icon. */
+.np-form__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-error-500) 30%, transparent);
+  border-left: 4px solid var(--color-error-500);
+  border-radius: 0.5rem;
+  background-color: color-mix(in srgb, var(--color-error-500) 10%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--color-error-700);
+
+  @variant dark {
+    color: var(--color-error-300);
+  }
+}
+
+.np-form__error::before {
+  content: "";
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.np-form__uploads {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.np-core-form__fields {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+
+/* Bots fill every input. People never see this one. */
+.np-form__honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@keyframes np-form-spin {
+  to { transform: rotate(360deg); }
+}
+
+.np-form__spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  animation: np-form-spin 1s linear infinite;
+}
+
+.np-form__label .np-form__spinner {
+  margin-left: 0.5rem;
+}
+
+.np-form__submit .np-form__spinner {
+  margin-right: 0.5rem;
+}
+
+/* The same space as between two fields. The actions row of a classic form has that margin already. */
+.np-form__button {
+  margin-top: var(--np-form-row-gap, 0.75rem);
+}
+
+.np-core-form__actions > .np-form__button {
+  margin-top: 0;
+}
+
+/* Draws the checkmark of a sent form. The path has a dash array of 24. */
+@keyframes np-form-check {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* The wrapper of a classic form. The form and the overlay share one grid cell,
+   so the overlay keeps the height of the form and grows with a long success text. */
+.np-form-wrapper {
+  display: grid;
+}
+
+.np-form-wrapper > * {
+  grid-area: 1 / 1;
+}
+
+.np-form-wrapper > .np-form {
+  transition: opacity 300ms;
+}
+
+.np-form--sent > .np-form {
+  opacity: 0.3;
+}
+
+/* The live region of a classic form. It lets a click pass to the form while it is empty. */
+.np-form__announce {
+  z-index: 10;
+  display: grid;
+  pointer-events: none;
+}
+
+.np-form__announce > * {
+  pointer-events: auto;
+}
+
+.np-form__overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--color-card) 95%, transparent);
+  padding: 1.5rem;
+  text-align: center;
+  color: currentColor;
+  backdrop-filter: blur(2px);
+  animation: np-fade-in 0.25s ease-out;
+
+  @variant dark {
+    border-color: var(--color-border-dark);
+    background: color-mix(in srgb, var(--color-card-dark) 90%, transparent);
+  }
+}
+
+.np-form__overlay > .np-form__button {
+  margin-top: 0.25rem;
+}
+
+.np-form__check {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--color-primary) 30%, transparent);
+  animation: np-pop 0.45s ease-out;
+}
+
+.np-form__check svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.np-form__check path {
+  stroke-dasharray: 24;
+  animation: np-form-check 0.35s ease-out 0.25s both;
+}

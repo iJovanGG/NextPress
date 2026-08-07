@@ -1,0 +1,31 @@
+[
+  {
+    "key": "header-3c0f5a52-6d77-4f4e-8a1b-2f6f1d9a0c11",
+    "elementId": "header",
+    "props": {},
+    "settings": {},
+    "children": []
+  },
+  {
+    "key": "container-2b7d9e41-6a35-4c80-b1f2-9e0c3a5d7f44",
+    "elementId": "container",
+    "props": {},
+    "settings": {},
+    "children": [
+      {
+        "key": "taxonomypages-5d1e7b93-2c48-4a06-8f3d-7b9a0e4c6f33",
+        "elementId": "taxonomyPages",
+        "props": {},
+        "settings": {},
+        "children": []
+      }
+    ]
+  },
+  {
+    "key": "footer-8a4b2e6c-1d3f-4c55-9b70-5e2a7c1f9d22",
+    "elementId": "footer",
+    "props": {},
+    "settings": {},
+    "children": []
+  }
+]

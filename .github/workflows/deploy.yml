@@ -1,0 +1,148 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A second push waits for the running deploy instead of racing it.
+concurrency: deploy
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/ijovangg/nextpress
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # The tests read public/nextpress/, which only this build makes.
+      - run: npm run build:globals
+
+      # First, so a failing test pushes no image and leaves the database as it was.
+      - run: npm test
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_SUMMARY: false
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:latest,${{ env.IMAGE }}:${{ github.sha }}
+          build-args: R2_PUBLIC_BASE_URL=${{ secrets.R2_PUBLIC_BASE_URL }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # After the build, so a broken build leaves the database as it was.
+      - run: npx drizzle-kit migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      # Direct, not through bin/nextpress.mjs: that reads .env.local, which the runner has none of.
+      - name: Set up the Cloudflare media workers
+        run: node --import tsx scripts/provision-media.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_PRIVATE_BUCKET: ${{ secrets.R2_PRIVATE_BUCKET }}
+          NEXTPRESS_MEDIA_SECRET: ${{ secrets.NEXTPRESS_MEDIA_SECRET }}
+          DOMAIN_URL: ${{ secrets.DOMAIN_URL }}
+
+      # A secret that is not set comes through empty, and an empty line would
+      # hide the default that the app uses for a missing variable.
+      - name: Write the env file
+        env:
+          SITE_ADDRESS: ${{ secrets.SITE_ADDRESS }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          DOMAIN_URL: ${{ secrets.DOMAIN_URL }}
+          NEXTPRESS_MEDIA_SECRET: ${{ secrets.NEXTPRESS_MEDIA_SECRET }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+          R2_PRIVATE_BUCKET: ${{ secrets.R2_PRIVATE_BUCKET }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_REASONING_EFFORT: ${{ secrets.AI_REASONING_EFFORT }}
+          AI_MODELS: ${{ secrets.AI_MODELS }}
+          AI_REASONING_EFFORTS: ${{ secrets.AI_REASONING_EFFORTS }}
+          AI_IMAGE_BASE_URL: ${{ secrets.AI_IMAGE_BASE_URL }}
+          AI_IMAGE_MODEL: ${{ secrets.AI_IMAGE_MODEL }}
+          AI_IMAGE_SIZES: ${{ secrets.AI_IMAGE_SIZES }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          # Caddy writes this header; the default would trust a cf-connecting-ip that the visitor sends.
+          CLIENT_IP_HEADER: x-forwarded-for
+        run: |
+          umask 077
+          : > "$RUNNER_TEMP/nextpress.env"
+          for name in SITE_ADDRESS DATABASE_URL BETTER_AUTH_SECRET DOMAIN_URL \
+            NEXTPRESS_MEDIA_SECRET \
+            R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET \
+            R2_PUBLIC_BASE_URL R2_PRIVATE_BUCKET SMTP_HOST SMTP_PORT SMTP_SECURE \
+            SMTP_USER SMTP_PASSWORD AI_BASE_URL AI_MODEL AI_API_KEY \
+            AI_REASONING_EFFORT AI_MODELS AI_REASONING_EFFORTS \
+            AI_IMAGE_BASE_URL AI_IMAGE_MODEL AI_IMAGE_SIZES \
+            TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY CLIENT_IP_HEADER; do
+            value="${!name}"
+            if [ -z "$value" ]; then continue; fi
+            # Single quotes keep "#" and spaces literal, so a quote inside cannot be written.
+            if [[ "$value" == *"'"* ]]; then
+              echo "::error::$name holds a single quote"
+              exit 1
+            fi
+            echo "$name='$value'" >> "$RUNNER_TEMP/nextpress.env"
+          done
+
+      - name: Start the new image on the VM
+        env:
+          SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install -m 600 /dev/null ~/vm_key
+          echo "$SSH_KEY" > ~/vm_key
+          SSH="ssh -i $HOME/vm_key -o StrictHostKeyChecking=accept-new"
+          scp -i ~/vm_key -o StrictHostKeyChecking=accept-new deploy/docker-compose.yml deploy/Caddyfile "$TARGET:nextpress/"
+          scp -i ~/vm_key "$RUNNER_TEMP/nextpress.env" "$TARGET:nextpress/.env"
+          # --force-recreate: a changed .env alone does not make compose restart a container.
+          echo "$GHCR_TOKEN" | $SSH "$TARGET" '
+            set -e
+            cd nextpress
+            chmod 600 .env
+            docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose pull app
+            docker compose up -d --force-recreate
+            docker logout ghcr.io
+            docker image prune -f
+          '

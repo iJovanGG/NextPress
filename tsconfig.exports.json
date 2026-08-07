@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "declarationDir": "dist/types",
+    "incremental": false,
+    "paths": {
+      "@/*": ["./*"],
+      "NextPress/*": ["./nextpress/*"]
+    }
+  },
+  "include": ["nextpress/**/*.ts", "nextpress/**/*.tsx", "app/plugin-globals.d.ts"],
+  "exclude": ["node_modules", "nextpress/plugins/**", "nextpress/themes/**"]
+}

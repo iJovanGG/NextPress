@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: nextpress-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nextpress
+      POSTGRES_PASSWORD: nextpress
+      POSTGRES_DB: nextpress
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nextpress -d nextpress"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Local stand-in for R2. Set R2_ENDPOINT=http://localhost:9000 to use it.
+  minio:
+    image: minio/minio
+    container_name: nextpress-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: nextpress
+      MINIO_ROOT_PASSWORD: nextpress-secret
+      # Object events go to the dev worker process on the host (npm run dev).
+      MINIO_NOTIFY_WEBHOOK_ENABLE_dev: "on"
+      MINIO_NOTIFY_WEBHOOK_ENDPOINT_dev: http://host.docker.internal:9100
+    # Lets host.docker.internal resolve on Linux as it does on Docker Desktop.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  minio-init:
+    image: minio/mc
+    depends_on:
+      - minio
+    restart: "no"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until mc alias set local http://minio:9000 nextpress nextpress-secret; do sleep 1; done
+        mc mb --ignore-existing local/nextpress-media
+        mc mb --ignore-existing local/nextpress-private
+        mc anonymous set download local/nextpress-media
+        mc event add local/nextpress-media arn:minio:sqs::dev:webhook --event put --ignore-existing
+        mc event add local/nextpress-private arn:minio:sqs::dev:webhook --event put --ignore-existing
+
+volumes:
+  pgdata:
+  miniodata:

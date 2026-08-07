@@ -1,0 +1,131 @@
+.np-team {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+/* Focus in the card also runs the hover effect, for keyboard users. */
+.np-team:hover,
+.np-team:focus-within {
+  transform: translateY(-10px);
+  box-shadow: 0 22px 43px rgb(0 0 0 / 0.15);
+}
+
+/* The panel slides up over the picture only, so the name and the links stay in place. */
+.np-team__media {
+  position: relative;
+  overflow: hidden;
+  height: 375px;
+  background: rgb(0 0 0 / 0.04);
+}
+
+.np-team__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.np-team__panel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 100px 30px 30px;
+  background: var(--color-card);
+  transform: translateY(100%);
+  transition: transform 0.4s;
+}
+
+/* The text starts 100px lower and slower than the panel, so it rises into place after it. */
+.np-team__content {
+  padding: 100px 0 73px;
+  border-bottom: 1px solid transparent;
+  opacity: 0;
+  transition: opacity 1s, padding-top 0.8s, border-color 1.5s ease-out;
+}
+
+.np-team:hover .np-team__panel,
+.np-team:focus-within .np-team__panel {
+  transform: none;
+}
+
+.np-team:hover .np-team__content,
+.np-team:focus-within .np-team__content {
+  padding-top: 0;
+  border-bottom-color: var(--color-border);
+  opacity: 1;
+}
+
+.np-team__heading {
+  margin: 0 0 24px;
+  font-size: 15px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.np-team__description {
+  margin: 0;
+  line-height: 1.75;
+}
+
+.np-team__footer {
+  padding: 26px 30px 30px;
+}
+
+.np-team__name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.np-team__role {
+  margin: 2px 0 0;
+  font-size: 13px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.np-team__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.np-team__links:empty {
+  display: none;
+}
+
+.np-team__link {
+  display: flex;
+  transition: opacity 0.2s;
+}
+
+.np-team__link:hover {
+  opacity: 0.6;
+}
+
+.dark .np-team__panel {
+  background: var(--color-card-dark);
+}
+
+.dark .np-team:is(:hover, :focus-within) .np-team__content {
+  border-bottom-color: var(--color-border-dark);
+}
+
+/* Without a class the page follows the system, as the other dark rules of the site do. */
+@media (prefers-color-scheme: dark) {
+  .np-team__panel:where(:not(.light *)) {
+    background: var(--color-card-dark);
+  }
+
+  .np-team:is(:hover, :focus-within) .np-team__content:where(:not(.light *)) {
+    border-bottom-color: var(--color-border-dark);
+  }
+
+}

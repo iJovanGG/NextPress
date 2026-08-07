@@ -1,0 +1,48 @@
+{
+  "viewports": {
+    "desktop": {
+      "container-9c4e2b71-3a8d-4f05-b6e2-7d1a0c5f3e84": {
+        "flexDirection": {
+          "value": {
+            "default": "column"
+          }
+        },
+        "alignItems": {
+          "value": {
+            "default": "center"
+          }
+        },
+        "justifyContent": {
+          "value": {
+            "default": "center"
+          }
+        },
+        "minHeight": {
+          "value": {
+            "default": {
+              "size": 100,
+              "unit": "vh"
+            }
+          }
+        },
+        "padding": {
+          "value": {
+            "default": {
+              "top": 24,
+              "right": 24,
+              "bottom": 24,
+              "left": 24,
+              "unit": "px"
+            }
+          }
+        },
+        "backgroundColor": {
+          "value": {
+            "default": "#fafafa",
+            "dark": "#18181b"
+          }
+        }
+      }
+    }
+  }
+}

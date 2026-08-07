@@ -1,0 +1,63 @@
+.np-testimonial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  text-align: center;
+}
+
+.np-testimonial.np-card {
+  padding: 50px 40px;
+}
+
+/* The two short lines above and below the quote. */
+.np-testimonial__quote {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.np-testimonial__quote::before,
+.np-testimonial__quote::after {
+  content: "";
+  display: block;
+  width: 60%;
+  margin: 0 auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.np-testimonial__quote p {
+  margin: 0;
+  padding: 28px 0;
+  line-height: 1.75;
+  opacity: 0.75;
+}
+
+.np-testimonial__caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 24px;
+  font-size: 13px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.np-testimonial__source {
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.dark .np-testimonial__quote::before,
+.dark .np-testimonial__quote::after {
+  border-color: var(--color-border-dark);
+}
+
+/* Without a class the page follows the system, as the other dark rules of the site do. */
+@media (prefers-color-scheme: dark) {
+  .np-testimonial__quote:where(:not(.light *))::before,
+  .np-testimonial__quote:where(:not(.light *))::after {
+    border-color: var(--color-border-dark);
+  }
+
+}

@@ -1,0 +1,37 @@
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.button svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The icon shows the current mode: the sun in light mode, the moon in dark mode. */
+.moon {
+  display: none;
+}
+
+:global(.dark) .moon {
+  display: block;
+}
+:global(.dark) .sun {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  .moon:where(:not(:global(.light) *)) {
+    display: block;
+  }
+  .sun:where(:not(:global(.light) *)) {
+    display: none;
+  }
+}

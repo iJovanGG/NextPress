@@ -1,0 +1,116 @@
+{
+  "name": "nextpress",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup": "node scripts/setup-env.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build:globals && npm run build:workers && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:generate": "dotenv -e .env.local -- drizzle-kit generate",
+    "db:migrate": "dotenv -e .env.local -- drizzle-kit migrate",
+    "db:studio": "dotenv -e .env.local -- drizzle-kit studio",
+    "build:exports": "node scripts/build-exports.mjs",
+    "build:worker-policy": "node scripts/build-worker-policy.mjs",
+    "build:globals": "node scripts/build-globals.mjs",
+    "build:workers": "node scripts/build-workers.mjs",
+    "check:workers": "tsc -p scripts/workers/tsconfig.json",
+    "test:manifests": "node scripts/lib/merge-manifests.test.mjs",
+    "test:compile": "node scripts/compile-plugin.test.mjs",
+    "test": "vitest run --project unit",
+    "test:db": "dotenv -e .env.local -- vitest run --project db",
+    "test:all": "npm test && npm run test:db",
+    "test:watch": "vitest",
+    "prepare": "node scripts/build-exports.mjs && node scripts/build-workers.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1128.0",
+    "@aws-sdk/s3-request-presigner": "^3.1128.0",
+    "@codemirror/commands": "^6.11.1",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.14",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@lezer/highlight": "^1.2.5",
+    "acorn": "^8.18.0",
+    "better-auth": "^1.7.4",
+    "devalue": "^5.9.2",
+    "drizzle-orm": "^0.45.2",
+    "heroicons": "^2.2.0",
+    "highlight.js": "^11.12.0",
+    "htmlparser2": "^12.0.0",
+    "lightningcss": "^1.32.0",
+    "lru-cache": "^11.5.2",
+    "modern-screenshot": "^4.7.0",
+    "next": "16.3.0",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.1.0",
+    "postgres": "^3.4.9",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "sanitize-html": "^2.18.1",
+    "semver": "^7.8.6",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261031.1",
+    "@tailwindcss/postcss": "^4",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/sanitize-html": "^2.16.2",
+    "@types/semver": "^7.8.0",
+    "@types/yauzl": "^3.4.0",
+    "dotenv-cli": "^11.0.0",
+    "drizzle-kit": "^0.31.10",
+    "esbuild": "^0.28.1",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.0",
+    "fflate": "^0.8.3",
+    "jsdom": "^29.1.1",
+    "sharp": "^0.35.5",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^4.1.11"
+  },
+  "bin": {
+    "nextpress": "bin/nextpress.mjs"
+  },
+  "workspaces": [
+    "."
+  ],
+  "exports": {
+    "./exports": {
+      "types": "./dist/types/exports/index.d.ts",
+      "default": "./dist/exports/index.mjs"
+    },
+    "./exports/admin": {
+      "types": "./dist/types/exports/admin/index.d.ts",
+      "default": "./dist/exports/admin/index.mjs"
+    },
+    "./exports/form": {
+      "types": "./dist/types/exports/form/index.d.ts",
+      "default": "./dist/exports/form/index.mjs"
+    },
+    "./exports/components": {
+      "types": "./dist/types/exports/components/index.d.ts",
+      "default": "./dist/exports/components/index.mjs"
+    },
+    "./exports/input-controls": {
+      "types": "./dist/types/exports/input-controls/index.d.ts",
+      "default": "./dist/exports/input-controls/index.mjs"
+    }
+  }
+}

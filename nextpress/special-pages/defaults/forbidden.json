@@ -1,0 +1,36 @@
+[
+  {
+    "key": "container-5d1f7a3e-8c2b-4e64-9f0a-6b3c1d2e4f70",
+    "elementId": "container",
+    "props": {},
+    "settings": {},
+    "children": [
+      {
+        "key": "heading-d9faa585-6a79-4b3e-8ccf-c8e4b3d426a2",
+        "elementId": "heading",
+        "props": {},
+        "settings": {
+          "title": "Forbidden",
+          "tag": "h1"
+        },
+        "children": []
+      },
+      {
+        "key": "text-43f052d8-7e4f-424b-bd1c-2abdf8b4df2e",
+        "elementId": "text",
+        "props": {},
+        "settings": {
+          "text": [
+            {
+              "tag": "p",
+              "children": [
+                "You do not have access to this page."
+              ]
+            }
+          ]
+        },
+        "children": []
+      }
+    ]
+  }
+]

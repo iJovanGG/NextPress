@@ -1,0 +1,25 @@
+# Runs on the VM from ~/nextpress, next to .env and Caddyfile.
+services:
+  app:
+    image: ghcr.io/ijovangg/nextpress:latest
+    restart: unless-stopped
+    # As .env.local, so Next and the nextpress CLI both read it.
+    volumes:
+      - ./.env:/app/.env.local:ro
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

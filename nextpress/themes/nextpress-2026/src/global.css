@@ -1,0 +1,295 @@
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./fonts/montserrat-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./fonts/montserrat-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Open Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url("./fonts/open-sans-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Open Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url("./fonts/open-sans-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* At the top the header is in the flow. After the scroll limit (ScrollWatcher) the wrapper sticks
+   with no height, and --np-header-space keeps the space. Sticky, not fixed, for the builder canvas. */
+.np-core-header {
+  z-index: 40;
+}
+
+.np-core-header:has(> header[data-scrolled]) {
+  position: sticky;
+  top: 0;
+  height: 0;
+  overflow: visible;
+  margin-bottom: var(--np-header-space, 0px);
+}
+
+body.has-cpanel-bar .np-core-header {
+  top: 2rem;
+}
+
+/* Buttons: square, uppercase and spaced. :where() keeps the specificity at zero, so the
+   builder's style settings still win. The colors keep the button color setting's variables. */
+:where(.np-core-button__link) {
+  border-radius: 0;
+  font-family: "Montserrat", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+:where(.np-core-button--md) {
+  padding: 14px 38px;
+  font-size: 13px;
+}
+
+:where(.np-core-button--lg) {
+  padding: 18px 48px;
+  font-size: 14px;
+}
+
+:where(.np-core-button--sm) {
+  padding: 9px 22px;
+  font-size: 11px;
+}
+
+:where(.np-core-button--outline) {
+  border-color: currentColor;
+  color: inherit;
+}
+
+/* In dark mode the dark button would vanish into the background, so it turns light. */
+:where(.dark) :where(.np-core-button--primary) {
+  border-color: var(--np-button-background, #fff);
+  background: var(--np-button-background, #fff);
+  color: #111;
+}
+:where(.dark) :where(.np-core-button--primary):hover {
+  background: var(--np-button-background-hover, var(--np-button-background, #ddd));
+}
+@media (prefers-color-scheme: dark) {
+  :where(.np-core-button--primary):where(:not(.light *)) {
+    border-color: var(--np-button-background, #fff);
+    background: var(--np-button-background, #fff);
+    color: #111;
+  }
+  :where(.np-core-button--primary):where(:not(.light *)):hover {
+    background: var(--np-button-background-hover, var(--np-button-background, #ddd));
+  }
+}
+
+/* No :where(), so this wins over the core card rule whatever the load order. */
+.np-card {
+  border-radius: 0;
+}
+
+/* Accordion: each item is a separate panel with a thin shadow, and a line between the title and the content. */
+.np-core-accordion__item {
+  border: 0;
+  background: var(--np-accordion-item-background, var(--color-card));
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.2);
+}
+
+/* The content grows and shrinks like a collapse. A browser without interpolate-size opens it at once. */
+.np-core-accordion__item {
+  interpolate-size: allow-keywords;
+}
+
+.np-core-accordion__item::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition: block-size 0.35s ease, content-visibility 0.35s allow-discrete;
+}
+
+.np-core-accordion__item[open]::details-content {
+  block-size: auto;
+}
+
+.np-core-accordion__item + .np-core-accordion__item {
+  margin-top: 20px;
+}
+
+.np-core-accordion__summary {
+  padding: 25px 50px;
+}
+
+/* The panels open and close without an icon. */
+.np-core-accordion__summary > svg {
+  display: none;
+}
+
+.np-core-accordion__title {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.np-core-accordion__content {
+  padding: 30px 50px;
+  /* A faint line, as on the reference: about #eaeaea on a white item, and it follows any item background. */
+  border-top: 1px solid rgb(0 0 0 / 0.08);
+  line-height: 1.8;
+}
+
+.dark .np-core-accordion__item {
+  background: var(--np-accordion-item-background, var(--color-card-dark));
+}
+
+.dark .np-core-accordion__content {
+  border-top-color: rgb(255 255 255 / 0.08);
+}
+
+/* Without a class the page follows the system, as the other dark rules of the site do. */
+@media (prefers-color-scheme: dark) {
+  .np-core-accordion__item:where(:not(.light *)) {
+    background: var(--np-accordion-item-background, var(--color-card-dark));
+  }
+
+  .np-core-accordion__content:where(:not(.light *)) {
+    border-top-color: rgb(255 255 255 / 0.08);
+  }
+}
+
+/* Square form inputs. A radio button stays round. */
+.np-form :is(input:not([type="radio"]), textarea, select) {
+  border-radius: 0;
+}
+
+:root {
+  --color-background: #f7f9fa;
+  --color-background-dark: #141413;
+  --color-primary: #000;
+  --color-np-2026-background-alt: #202021;
+}
+
+/* Typography. In the base layer, so a class on an element and the saved theme typography still win. */
+@layer base {
+  .np-main-content {
+    font-family: "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.8;
+    letter-spacing: 0.2px;
+    color: #777;
+  }
+
+  h1 {
+    font-family: "Montserrat", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 1.7em;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: #111;
+  }
+
+  h2 {
+    font-family: "Montserrat", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 1.5em;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #111;
+  }
+
+  h3 {
+    font-family: "Montserrat", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 1.3em;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+    color: #111;
+  }
+
+  h4 {
+    font-family: "Montserrat", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 1.07em;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #111;
+  }
+
+  h5 {
+    font-family: "Montserrat", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 1em;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #111;
+  }
+
+  h6 {
+    font-family: "Montserrat", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+    font-size: 0.85em;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #111;
+  }
+
+  a {
+    text-decoration: none;
+    color: #111;
+  }
+
+  a:hover {
+    color: #1f1f1f;
+  }
+
+  blockquote {
+    font-size: 1.3em;
+    letter-spacing: 0.5px;
+  }
+
+  /* The same selectors as the site's dark variant: a .dark class, or the system setting without a .light class. */
+  .np-main-content:is(.dark, .dark *) {
+    color: #a3a3a3;
+  }
+
+  :is(h1, h2, h3, h4, h5, h6):is(.dark, .dark *) {
+    color: #ededed;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .np-main-content:is(:not(.light, .light *)) {
+      color: #a3a3a3;
+    }
+
+    :is(h1, h2, h3, h4, h5, h6):is(:not(.light, .light *)) {
+      color: #ededed;
+    }
+  }
+}

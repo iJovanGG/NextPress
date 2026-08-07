@@ -1,0 +1,225 @@
+/* The style settings of the core elements, read from their --np-* variables. Imported into the
+   utilities layer after the Tailwind utilities, so a rule here wins over a utility on the same tag.
+   A typography setting has no variables: the page CSS writes it on the element's class (cssTarget). */
+
+/* Without the neighbors, the carousel is as wide as the slides in view. */
+.np-core-carousel--slides-only {
+  max-width: calc(
+    var(--np-carousel-max-width, 100vw) * var(--np-carousel-slides, 1) + (var(--np-carousel-slides, 1) - 1) *
+      var(--np-carousel-gap, 10px)
+  );
+}
+
+.np-core-carousel__track {
+  gap: var(--np-carousel-gap, 10px);
+}
+
+/* A slide fills its share of the track, and is never wider than the max width. The fade
+   effect puts the slides in a grid, where flex has no effect. */
+.np-core-carousel__slide {
+  flex: 0 0
+    min(
+      var(--np-carousel-max-width, 100%),
+      calc((100% - (var(--np-carousel-slides, 1) - 1) * var(--np-carousel-gap, 10px)) / var(--np-carousel-slides, 1))
+    );
+}
+
+.np-core-carousel__image {
+  aspect-ratio: var(--np-carousel-ratio, 16/9);
+  object-fit: var(--np-carousel-fit, cover);
+}
+
+/* The Button element and the form buttons. */
+.np-core-button__link {
+  display: inline-block;
+  box-sizing: border-box;
+  border: 2px solid;
+  border-radius: var(--radius-md);
+  line-height: var(--leading-tight);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+}
+
+/* The choose file button of the file upload control. */
+.np-fileupload-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.np-core-button--full {
+  display: block;
+  width: 100%;
+}
+
+.np-core-button--sm {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875em;
+}
+
+.np-core-button--md {
+  padding: 0.625rem 1.25rem;
+}
+
+.np-core-button--lg {
+  padding: 0.875rem 1.75rem;
+  font-size: 1.125em;
+}
+
+/* The hover variable falls back to the normal one, which falls back to the variant color. */
+.np-core-button--primary {
+  border-color: var(--np-button-background, var(--color-primary));
+  background: var(--np-button-background, var(--color-primary));
+  color: #fff;
+
+  @variant hover {
+    background: var(--np-button-background-hover, var(--np-button-background, var(--color-primary)));
+  }
+}
+
+.np-core-button--secondary {
+  border-color: var(--np-button-background, var(--color-secondary));
+  background: var(--np-button-background, var(--color-secondary));
+  color: #fff;
+
+  @variant hover {
+    background: var(--np-button-background-hover, var(--np-button-background, var(--color-secondary)));
+  }
+}
+
+.np-core-button--outline,
+.np-core-button--text {
+  background: var(--np-button-background, transparent);
+  color: var(--color-primary);
+
+  @variant hover {
+    background: var(--np-button-background-hover, var(--np-button-background, transparent));
+  }
+}
+
+.np-core-button--outline {
+  border-color: var(--color-primary);
+}
+
+.np-core-button--text {
+  border-color: transparent;
+  text-decoration: underline;
+}
+
+.np-core-form__fields {
+  column-gap: var(--np-form-column-gap, 0.75rem);
+  row-gap: var(--np-form-row-gap, 0.75rem);
+}
+
+.np-core-form__actions {
+  margin-top: var(--np-form-row-gap, 0.75rem);
+}
+
+/* The item background is a style setting. Without it the item has no background. */
+.np-core-accordion__item {
+  background: var(--np-accordion-item-background, transparent);
+}
+
+/* The color is a style setting, or the site divider color. The lines draw with currentColor. */
+.np-core-divider__box {
+  justify-content: var(--np-divider-align, center);
+  color: var(--np-divider-color, var(--color-divider));
+
+  @variant dark {
+    color: var(--np-divider-color, var(--color-divider-dark));
+  }
+}
+
+.np-core-divider__line {
+  border-top: var(--np-divider-thickness, 1px) var(--np-divider-style, solid) currentColor;
+}
+
+hr.np-core-divider__line,
+.np-core-divider--text {
+  width: var(--np-divider-width, 100%);
+}
+
+.np-core-divider--text {
+  gap: var(--np-divider-gap, 16px);
+}
+
+/* The columns and the gap are style settings. Masonry uses CSS columns, so the order goes down each column first. */
+.np-core-gallery__items {
+  gap: var(--np-gallery-gap, 10px);
+  grid-template-columns: repeat(var(--np-gallery-columns, 3), minmax(0, 1fr));
+}
+
+.np-core-gallery--masonry {
+  column-count: var(--np-gallery-columns, 3);
+  column-gap: var(--np-gallery-gap, 10px);
+}
+
+.np-core-gallery--masonry > .np-core-gallery__item {
+  margin-bottom: var(--np-gallery-gap, 10px);
+}
+
+.np-core-logo__image {
+  max-width: var(--np-logo-max-width);
+  max-height: var(--np-logo-max-height);
+}
+
+.np-core-spacer {
+  height: var(--np-spacer-height, 50px);
+}
+
+.np-core-svg__align {
+  justify-content: var(--np-svg-align, start);
+}
+
+/* The link, or the svg box when there is no link, takes the width. */
+.np-core-svg__box {
+  width: var(--np-svg-width, 100%);
+}
+
+.np-core-svg__svg {
+  color: var(--np-svg-color, inherit);
+}
+
+/* Without the variable, revert-layer keeps the stroke-width attribute of the SVG. */
+.np-core-svg__svg > svg {
+  stroke-width: var(--np-svg-stroke-width, revert-layer) !important;
+}
+
+.np-core-icon__align {
+  justify-content: var(--np-icon-align, start);
+}
+
+/* The defaults of these variables are set on every container in the global stylesheet. */
+.np-core-container__flex {
+  flex-direction: var(--np-container-direction);
+  flex-wrap: var(--np-container-wrap);
+  justify-content: var(--np-container-justify-content);
+  align-items: var(--np-container-align-items);
+  column-gap: var(--np-container-column-gap);
+  row-gap: var(--np-container-row-gap);
+}
+
+.np-core-container__grid {
+  grid-template-columns: var(--np-container-columns);
+  grid-template-rows: var(--np-container-rows);
+  grid-auto-flow: var(--np-container-auto-flow);
+  justify-items: var(--np-container-justify-items);
+  align-items: var(--np-container-grid-align-items);
+  column-gap: var(--np-container-column-gap);
+  row-gap: var(--np-container-row-gap);
+}
+
+.np-core-container__inner {
+  max-width: var(--np-container-max-width);
+}

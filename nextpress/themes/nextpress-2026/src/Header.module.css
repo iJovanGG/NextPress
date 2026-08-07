@@ -1,0 +1,109 @@
+.header {
+  width: 100%;
+  color: inherit;
+}
+
+.inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: var(--np-content-width, 1200px);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+@media (max-width: 639px) {
+  .inner {
+    flex-wrap: wrap;
+  }
+
+  .header {
+    border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  }
+}
+
+.logo {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 150px;
+  max-height: 40px;
+  transition: max-height 0.2s, max-width 0.2s;
+}
+
+.header[data-scrolled] .brand {
+  padding: 8px 0;
+}
+
+.header[data-scrolled] .logo {
+  max-width: 120px;
+  max-height: 30px;
+}
+
+.logoDark {
+  display: none;
+}
+
+:global(.dark) .logoLight {
+  display: none;
+}
+:global(.dark) .logoDark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  .logoLight:where(:not(:global(.light) *)) {
+    display: none;
+  }
+  .logoDark:where(:not(:global(.light) *)) {
+    display: block;
+  }
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 0;
+  transition: padding 0.2s;
+  color: inherit;
+  text-decoration: none;
+}
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.slogan {
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.65;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+.header[data-scrolled] {
+  background: var(--color-card);
+  animation: slideIn 0.3s ease-out;
+}
+:global(.dark) .header[data-scrolled] {
+  background: var(--color-card-dark);
+}
+@media (prefers-color-scheme: dark) {
+  .header[data-scrolled]:where(:not(:global(.light) *)) {
+    background: var(--color-card-dark);
+  }
+}

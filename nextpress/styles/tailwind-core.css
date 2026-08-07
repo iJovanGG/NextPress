@@ -1,0 +1,6 @@
+/* What every Tailwind compile of the project starts with: the layer order, the
+   utilities with no scan of their own, and the dark and hover variants. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./dark-variant.css";
+@import "./hover-variant.css";

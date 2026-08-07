@@ -1,0 +1,29 @@
+/* An unset font size is large, and smaller on a small screen. */
+.np-hero-lead {
+  font-size: clamp(2rem, 7vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.np-hero-lead__line {
+  display: block;
+}
+
+/* The caret keeps the height of the line while the typed text is empty. */
+.np-hero-lead__typed::after {
+  content: "|";
+  margin-left: 0.05em;
+  font-weight: 300;
+}
+
+/* The caret blinks only while the word waits. */
+.np-hero-lead__typed[data-waiting]::after {
+  animation: np-hero-lead-blink 1s steps(1) infinite;
+}
+
+@keyframes np-hero-lead-blink {
+  50% {
+    opacity: 0;
+  }
+}

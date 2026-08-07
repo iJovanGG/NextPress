@@ -1,0 +1,39 @@
+/* Entrance animations. Only the start is defined, so the end is the style of
+   the element itself. Names must match ENTRANCE_ANIMATIONS in styleSettings.ts. */
+@keyframes np-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes np-slide-up {
+  from { opacity: 0; transform: translateY(2rem); }
+}
+
+@keyframes np-slide-down {
+  from { opacity: 0; transform: translateY(-2rem); }
+}
+
+@keyframes np-slide-left {
+  from { opacity: 0; transform: translateX(2rem); }
+}
+
+@keyframes np-slide-right {
+  from { opacity: 0; transform: translateX(-2rem); }
+}
+
+@keyframes np-zoom-in {
+  from { opacity: 0; transform: scale(0.8); }
+}
+
+@keyframes np-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { transform: scale(1.08); }
+}
+
+/* The background parallax of the page CSS, from when the box enters at the
+   bottom of the screen to when it leaves at the top. */
+@supports (animation-timeline: view()) {
+  @keyframes np-parallax {
+    from { background-position-y: 100%; }
+    to { background-position-y: 0%; }
+  }
+}

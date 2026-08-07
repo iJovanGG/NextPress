@@ -1,0 +1,8 @@
+Welcome
+
+An account was created for you. Sign in with these details:
+
+Email: {{email}}
+Password: {{password}}
+
+Change your password after you sign in for the first time.

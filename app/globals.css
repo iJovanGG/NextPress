@@ -1,0 +1,257 @@
+/* theme(static) writes every theme variable, so a class of an addon element
+   always finds its variable. The scan has no cpanel code. */
+@import "../nextpress/styles/tailwind-core.css";
+@import "tailwindcss/theme.css" layer(theme) theme(static);
+@import "tailwindcss/preflight.css" layer(base);
+@import "../nextpress/styles/bar-tokens.css";
+@import "../nextpress/styles/control-tokens.css";
+@import "../nextpress/styles/entrance-animations.css";
+@import "../nextpress/styles/background-video.css" layer(components);
+@import "../nextpress/styles/defaultColors.css" layer(theme) theme(static);
+@import "../nextpress/styles/element-variables.css" layer(utilities);
+@import "../nextpress/styles/form.css" layer(components);
+
+@source "./";
+@source not "./cpanel";
+@source "../nextpress/page-builder/elements";
+@source "../nextpress/forms";
+@source not "../nextpress/forms/client/builder";
+@source "../nextpress/components/input-controls";
+@source "../nextpress/themes/nextpress-2026/src";
+@source "../nextpress/cpanel-bar";
+@source "../nextpress/cpanel-components/UserMenu.tsx";
+@source "../nextpress/cpanel-components/icons.tsx";
+@source "../nextpress/cpanel-components/theme/ThemeToggleButton.tsx";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* In dark mode a site color takes the value of its dark color, so `bg-card` and `var(--color-card)`
+   are right in both modes. The rule is on every element but the root, because the dark class sits
+   below the root. The root keeps the light values, so a .light box on a dark system gets them back. */
+:root {
+  --color-background-light: var(--color-background);
+  --color-card-light: var(--color-card);
+  --color-border-light: var(--color-border);
+  --color-divider-light: var(--color-divider);
+}
+
+.light,
+.light * {
+  --color-background: var(--color-background-light);
+  --color-card: var(--color-card-light);
+  --color-border: var(--color-border-light);
+  --color-divider: var(--color-divider-light);
+}
+
+:not(:root) {
+  @variant dark {
+    --color-background: var(--color-background-dark);
+    --color-card: var(--color-card-dark);
+    --color-border: var(--color-border-dark);
+    --color-divider: var(--color-divider-dark);
+  }
+}
+
+/* The body and the builder canvas. */
+.np-main-content {
+  background: var(--color-background);
+
+  @variant dark {
+    background: var(--color-background-dark);
+  }
+}
+
+/* The default text of the content. A theme sets its own in the base layer, after this one. */
+@layer base {
+  .np-main-content {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #171717;
+
+    @variant dark {
+      color: #ededed;
+    }
+  }
+}
+
+/* Rich text takes the global typography. This is the placeholder of an empty editor. */
+.np-richtext:empty::before {
+  content: attr(data-placeholder);
+  color: var(--color-zinc-400);
+  pointer-events: none;
+}
+
+.np-richtext ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.np-richtext ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+
+.np-align-left { text-align: left; }
+.np-align-center { text-align: center; }
+.np-align-right { text-align: right; }
+.np-align-justify { text-align: justify; }
+
+/* The cpanel bar is fixed and 32px high. */
+body.has-cpanel-bar {
+  padding-top: 2rem;
+}
+
+/* The width of boxed content: the default of a boxed container, and the theme header.
+   A theme sets its own value on :root. */
+:where(:root) {
+  --np-content-width: 1200px;
+}
+
+/* Each container sets every variable, so a nested one does not inherit them. :where()
+   has no specificity, so a page rule always wins. */
+:where(.np-core-container) {
+  --np-container-max-width: var(--np-content-width);
+  --np-container-direction: column;
+  --np-container-justify-content: start;
+  --np-container-align-items: stretch;
+  --np-container-wrap: nowrap;
+  --np-container-columns: repeat(3, minmax(0, 1fr));
+  --np-container-rows: repeat(2, minmax(0, 1fr));
+  --np-container-auto-flow: row;
+  --np-container-justify-items: stretch;
+  --np-container-grid-align-items: stretch;
+  --np-container-column-gap: 20px;
+  --np-container-row-gap: 20px;
+}
+
+/* A container with the card setting. :where() has no specificity, so a page rule wins. */
+:where(.np-card) {
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background-color: var(--color-card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.04);
+
+  @variant dark {
+    border-color: var(--color-border-dark);
+    background-color: var(--color-card-dark);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.5), 0 4px 12px rgb(0 0 0 / 0.3);
+  }
+}
+
+:where(a.np-card) {
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+:where(a.np-card:hover) {
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08), 0 10px 24px rgb(0 0 0 / 0.08);
+  transform: translateY(-2px);
+
+  @variant dark {
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.6), 0 10px 24px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* The logo takes the width of its box, and any height. */
+:where(.np-core-logo) {
+  --np-logo-max-width: 100%;
+  --np-logo-max-height: none;
+}
+
+/* A spacer adds only its height: it takes no free width of its row, and the full width of its column. */
+:where(.np-core-spacer) {
+  flex-grow: 0;
+  align-self: stretch;
+}
+
+/* The SVG element box does not shrink to the SVG, so the SVG Width setting sizes the SVG only. */
+:where(.np-core-svg) {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The colors of the Code element tokens. The class names are those of the highlighter. */
+.np-core-code {
+  --np-code-keyword: #cf222e;
+  --np-code-string: #0a3069;
+  --np-code-number: #0550ae;
+  --np-code-comment: #6e7781;
+  --np-code-title: #8250df;
+  --np-code-attr: #116329;
+  --np-code-addition: #116329;
+  --np-code-deletion: #82071e;
+
+  @variant dark {
+    --np-code-keyword: #ff7b72;
+    --np-code-string: #a5d6ff;
+    --np-code-number: #79c0ff;
+    --np-code-comment: #8b949e;
+    --np-code-title: #d2a8ff;
+    --np-code-attr: #7ee787;
+    --np-code-addition: #7ee787;
+    --np-code-deletion: #ffa198;
+  }
+}
+
+.np-core-code .hljs-keyword,
+.np-core-code .hljs-selector-tag,
+.np-core-code .hljs-literal,
+.np-core-code .hljs-type,
+.np-core-code .hljs-doctag {
+  color: var(--np-code-keyword);
+}
+
+.np-core-code .hljs-string,
+.np-core-code .hljs-regexp,
+.np-core-code .hljs-symbol,
+.np-core-code .hljs-meta .hljs-string {
+  color: var(--np-code-string);
+}
+
+.np-core-code .hljs-number,
+.np-core-code .hljs-variable,
+.np-core-code .hljs-template-variable,
+.np-core-code .hljs-meta {
+  color: var(--np-code-number);
+}
+
+.np-core-code .hljs-comment,
+.np-core-code .hljs-quote {
+  color: var(--np-code-comment);
+  font-style: italic;
+}
+
+.np-core-code .hljs-title,
+.np-core-code .hljs-built_in,
+.np-core-code .hljs-section {
+  color: var(--np-code-title);
+}
+
+.np-core-code .hljs-attr,
+.np-core-code .hljs-attribute,
+.np-core-code .hljs-name,
+.np-core-code .hljs-tag,
+.np-core-code .hljs-selector-class,
+.np-core-code .hljs-selector-id {
+  color: var(--np-code-attr);
+}
+
+.np-core-code .hljs-addition {
+  color: var(--np-code-addition);
+}
+
+.np-core-code .hljs-deletion {
+  color: var(--np-code-deletion);
+}
+
+.np-core-code .hljs-emphasis {
+  font-style: italic;
+}
+
+.np-core-code .hljs-strong {
+  font-weight: 700;
+}

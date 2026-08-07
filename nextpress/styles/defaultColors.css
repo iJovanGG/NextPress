@@ -1,0 +1,23 @@
+/* The site colors as Tailwind theme colors, in @theme blocks only so the addon compile can import them
+   as a reference. A dark value is its own variable: write `bg-card dark:bg-card-dark`. */
+@theme {
+  --color-background: #ffffff;
+  --color-background-dark: #0a0a0a;
+  --color-card: #ffffff;
+  --color-card-dark: #171717;
+  --color-border: #d1d5db;
+  --color-border-dark: #374151;
+  --color-divider: #d1d5db;
+  --color-divider-dark: #4b5563;
+  --color-primary: #4f46e5;
+  --color-secondary: var(--color-zinc-600);
+  --color-accent: var(--color-amber-500);
+  --color-success: var(--color-green-600);
+  --color-success-soft: var(--color-green-50);
+  --color-warn: var(--color-amber-600);
+  --color-warn-soft: var(--color-amber-50);
+  --color-error: var(--color-red-600);
+  --color-error-soft: var(--color-red-50);
+  --color-info: var(--color-sky-600);
+  --color-info-soft: var(--color-sky-50);
+}

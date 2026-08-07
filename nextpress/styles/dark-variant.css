@@ -1,0 +1,14 @@
+/* No class follows the OS, as the public site always does; the canvas forces one
+   with .light or .dark. :is() adds one class of specificity, so a dark rule in one
+   stylesheet beats a plain utility that another stylesheet repeats after it.
+   The cpanel has its own variant in globals-cpanel.css. */
+@custom-variant dark {
+  &:is(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:is(:not(.light, .light *)) {
+      @slot;
+    }
+  }
+}

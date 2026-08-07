@@ -1,0 +1,592 @@
+{
+  "name": "nextpress-2026",
+  "type": "theme",
+  "label": "NextPress 2026",
+  "description": "The default NextPress theme: a plain header with the primary menu, and a plain footer.",
+  "author": "NextPress",
+  "version": "0.1.0",
+  "screenshot": "screenshot.png",
+  "colors": [
+    {
+      "name": "np-2026-background-alt",
+      "label": "Alternative background",
+      "showInColorPicker": true
+    }
+  ],
+  "stylesheets": [
+    {
+      "name": "nextpress-2026-global",
+      "location": "client",
+      "type": "static",
+      "url": "global.css",
+      "order": 10
+    }
+  ],
+  "header": {
+    "renderFile": "Header.tsx",
+    "loadData": "file:headerData.ts;function:loadHeader"
+  },
+  "footer": {
+    "renderFile": "Footer.tsx",
+    "loadData": "file:footerData.ts;function:loadFooter"
+  },
+  "pageElements": [
+    {
+      "name": "herolead",
+      "label": "Hero Lead",
+      "icon": "heading",
+      "renderFile": "HeroLead.tsx",
+      "requiredStylesheets": [
+        "hero-lead.css"
+      ],
+      "agentDescription": "A large landing headline. Each new line of the content is a line break. {target} in the content is replaced by one replacement at a time, which is typed out, deleted, and followed by the next one.",
+      "settings": [
+        {
+          "key": "content",
+          "type": "textarea",
+          "label": "Content",
+          "rows": 4,
+          "default": "A CMS system for {target}",
+          "description": "Each new line is a line break. Write {target} where the typed text goes."
+        },
+        {
+          "key": "replacements",
+          "type": "repeater",
+          "label": "Replacements",
+          "itemTitle": "{replacementContent}",
+          "default": [
+            {
+              "replacementContent": "creators"
+            },
+            {
+              "replacementContent": "developers"
+            },
+            {
+              "replacementContent": "teams"
+            }
+          ],
+          "fields": [
+            {
+              "key": "replacementContent",
+              "type": "text",
+              "label": "Replacement Content",
+              "maxLength": 80
+            }
+          ]
+        }
+      ],
+      "styleSettings": [
+        {
+          "key": "fontSize",
+          "type": "typography",
+          "label": "Font Size",
+          "exclude": [
+            "fontFamily",
+            "fontWeight",
+            "fontStyle",
+            "textTransform",
+            "textDecoration",
+            "lineHeight",
+            "letterSpacing",
+            "color",
+            "textAlign",
+            "wordSpacing",
+            "textDecorationColor",
+            "textDecorationThickness",
+            "textUnderlineOffset",
+            "textWrap",
+            "whiteSpace",
+            "wordBreak",
+            "lineClamp"
+          ],
+          "cssTarget": ".np-hero-lead"
+        }
+      ]
+    },
+    {
+      "name": "iconbox",
+      "label": "Icon Box",
+      "icon": "card",
+      "renderFile": "IconBox.tsx",
+      "loadData": "file:iconBoxData.ts;function:loadIconBox",
+      "requiredStylesheets": [
+        "icon-box.css"
+      ],
+      "agentDescription": "An icon from Heroicons (in a circle unless Icon Circle is off), beside or above a title, a description and an optional link. A solid icon name ends in -solid. The icon position, the hover effect and the typography are style settings. Card on gives the box a card look.",
+      "sections": {
+        "icon": "Icon",
+        "text": "Text",
+        "link": "Link",
+        "box": "Box"
+      },
+      "settings": [
+        {
+          "key": "icon", "section": "icon",
+          "type": "icon",
+          "label": "Icon",
+          "default": {
+            "name": "cog-6-tooth-solid",
+            "width": 32,
+            "height": 32,
+            "color": ""
+          }
+        },
+        {
+          "key": "circle", "section": "icon",
+          "type": "boolean",
+          "label": "Icon Circle",
+          "default": true,
+          "description": "A round frame around the icon. The hover effect and the circle colors are on the Style tab."
+        },
+        {
+          "key": "title", "section": "text",
+          "type": "text",
+          "label": "Title",
+          "default": "Modular Design",
+          "maxLength": 200
+        },
+        {
+          "key": "titleTag", "section": "text",
+          "type": "select",
+          "label": "Title Tag",
+          "default": "h3",
+          "options": [
+            { "value": "h2", "label": "H2" },
+            { "value": "h3", "label": "H3" },
+            { "value": "h4", "label": "H4" },
+            { "value": "h5", "label": "H5" },
+            { "value": "h6", "label": "H6" },
+            { "value": "p", "label": "P" },
+            { "value": "div", "label": "DIV" }
+          ]
+        },
+        {
+          "key": "description", "section": "text",
+          "type": "richtext",
+          "label": "Description",
+          "minHeight": 100,
+          "maxLength": 2000,
+          "default": [{ "tag": "p", "children": ["Lorem ipsum dolor sit amet, ete elit consectetur adipisicing. Omnis quae, ipsam impedit eius, vero."] }]
+        },
+        {
+          "key": "link", "section": "link",
+          "type": "text",
+          "label": "Link",
+          "default": "",
+          "regex": "^(https?://|/|#|mailto:|tel:)",
+          "maxLength": 2048,
+          "description": "Starts with http://, https://, /, #, mailto: or tel:."
+        },
+        {
+          "key": "linkText", "section": "link",
+          "type": "text",
+          "label": "Link Text",
+          "default": "Read more",
+          "maxLength": 80,
+          "condition": { "terms": [{ "name": "link", "operator": "!=", "value": "" }] }
+        },
+        {
+          "key": "linkStyle", "section": "link",
+          "type": "select",
+          "label": "Link Style",
+          "default": "text",
+          "options": [
+            { "value": "text", "label": "Text link" },
+            { "value": "button", "label": "Button" }
+          ],
+          "condition": { "terms": [{ "name": "link", "operator": "!=", "value": "" }] }
+        },
+        {
+          "key": "newTab", "section": "link",
+          "type": "boolean",
+          "label": "Open in New Tab",
+          "default": false,
+          "condition": { "terms": [{ "name": "link", "operator": "!=", "value": "" }] }
+        },
+        {
+          "key": "card", "section": "box",
+          "type": "boolean",
+          "label": "Card",
+          "default": false,
+          "description": "On gives the box a background, a border and a shadow."
+        }
+      ],
+      "styleSettings": [
+        {
+          "key": "iconPosition", "section": "icon",
+          "type": "select",
+          "label": "Icon Position",
+          "cssVariable": "--np-iconbox-direction",
+          "options": [
+            { "value": "column", "label": "Top" },
+            { "value": "row-reverse", "label": "Right" },
+            { "value": "column-reverse", "label": "Bottom" },
+            { "value": "row", "label": "Left" }
+          ]
+        },
+        {
+          "key": "iconAlign", "section": "icon",
+          "type": "select",
+          "label": "Icon Vertical Align",
+          "description": "The icon position next to the text. It applies when the icon is left or right.",
+          "cssVariable": "--np-iconbox-align",
+          "options": [
+            { "value": "flex-start", "label": "Top" },
+            { "value": "center", "label": "Middle" },
+            { "value": "flex-end", "label": "Bottom" }
+          ]
+        },
+        {
+          "key": "hoverEffect", "section": "icon",
+          "condition": { "terms": [{ "name": "circle", "value": true }] },
+          "type": "select",
+          "label": "Icon Hover Effect",
+          "description": "What the icon does while the pointer is on the element.",
+          "cssVariable": "--np-iconbox-hover",
+          "options": [
+            { "value": "none", "label": "None" },
+            { "value": "translateY(-8px)", "label": "Float" },
+            { "value": "rotate(360deg)", "label": "Spin" },
+            { "value": "scale(1.15)", "label": "Pulse" },
+            { "value": "rotateY(180deg)", "label": "Flip" }
+          ]
+        },
+        {
+          "key": "circleBackground", "section": "icon",
+          "condition": { "terms": [{ "name": "circle", "value": true }] },
+          "type": "color",
+          "label": "Circle Background",
+          "cssVariable": "--np-iconbox-circle-background",
+          "supportsDarkmode": true
+        },
+        {
+          "key": "circleBorder", "section": "icon",
+          "condition": { "terms": [{ "name": "circle", "value": true }] },
+          "type": "color",
+          "label": "Circle Border Color",
+          "cssVariable": "--np-iconbox-circle-border",
+          "supportsDarkmode": true
+        },
+        {
+          "key": "titleTypography", "section": "text",
+          "type": "typography",
+          "label": "Title Typography",
+          "cssTarget": ".np-iconbox__title"
+        },
+        {
+          "key": "descriptionTypography", "section": "text",
+          "type": "typography",
+          "label": "Description Typography",
+          "cssTarget": ".np-iconbox__description"
+        },
+        {
+          "key": "linkTypography",
+          "section": "link",
+          "type": "typography",
+          "label": "Link Typography",
+          "cssTarget": ".np-iconbox__link"
+        }
+      ]
+    },
+    {
+      "name": "testimonial",
+      "label": "Testimonial",
+      "icon": "card",
+      "renderFile": "Testimonial.tsx",
+      "requiredStylesheets": [
+        "testimonial.css"
+      ],
+      "agentDescription": "A quote (in a card unless Card is off), between two short lines, with the author's name and a source under it (for example a company or a site). \"By\" is put before the author's name.",
+      "settings": [
+        {
+          "key": "quote",
+          "type": "textarea",
+          "label": "Quote",
+          "rows": 4,
+          "default": "Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae."
+        },
+        {
+          "key": "author",
+          "type": "text",
+          "label": "Author",
+          "default": "John Doe",
+          "maxLength": 120
+        },
+        {
+          "key": "source",
+          "type": "text",
+          "label": "Source",
+          "default": "Facebook",
+          "maxLength": 120
+        },
+        {
+          "key": "card",
+          "type": "boolean",
+          "label": "Card",
+          "default": true,
+          "description": "On gives the testimonial a background, a border and a shadow."
+        }
+      ]
+    },
+    {
+      "name": "teammember",
+      "label": "Team Member",
+      "icon": "card",
+      "renderFile": "TeamMember.tsx",
+      "loadData": "file:teamMemberData.ts;function:loadTeamMember",
+      "requiredStylesheets": [
+        "team-member.css"
+      ],
+      "agentDescription": "A card with a picture of a person, and under it the name, the role and icon links (LinkedIn, X, Facebook, Instagram, then custom links with a Heroicons icon). On hover, a panel with a heading and a description slides up over the picture. A social icon shows only when its URL is set.",
+      "settings": [
+        {
+          "key": "image",
+          "type": "filepicker",
+          "label": "Image",
+          "mediaTypes": ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]
+        },
+        {
+          "key": "name",
+          "type": "text",
+          "label": "Name",
+          "default": "John Doe",
+          "maxLength": 120
+        },
+        {
+          "key": "role",
+          "type": "text",
+          "label": "Role",
+          "default": "CEO & Founder",
+          "maxLength": 120
+        },
+        {
+          "key": "heading",
+          "type": "text",
+          "label": "Hover Heading",
+          "default": "Hello!",
+          "maxLength": 120
+        },
+        {
+          "key": "description",
+          "type": "textarea",
+          "label": "Hover Description",
+          "rows": 4,
+          "default": "Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+        },
+        {
+          "key": "linkedin",
+          "type": "text",
+          "label": "LinkedIn URL",
+          "default": "",
+          "regex": "^https?://",
+          "maxLength": 2048
+        },
+        {
+          "key": "twitter",
+          "type": "text",
+          "label": "X (Twitter) URL",
+          "default": "",
+          "regex": "^https?://",
+          "maxLength": 2048
+        },
+        {
+          "key": "facebook",
+          "type": "text",
+          "label": "Facebook URL",
+          "default": "",
+          "regex": "^https?://",
+          "maxLength": 2048
+        },
+        {
+          "key": "instagram",
+          "type": "text",
+          "label": "Instagram URL",
+          "default": "",
+          "regex": "^https?://",
+          "maxLength": 2048
+        },
+        {
+          "key": "links",
+          "type": "repeater",
+          "label": "Custom Links",
+          "itemTitle": "{label}",
+          "fields": [
+            {
+              "key": "icon",
+              "type": "icon",
+              "label": "Icon",
+              "default": { "name": "link", "width": 18, "height": 18, "color": "" }
+            },
+            {
+              "key": "url",
+              "type": "text",
+              "label": "URL",
+              "regex": "^(https?://|mailto:)",
+              "maxLength": 2048,
+              "description": "Starts with http://, https:// or mailto:."
+            },
+            {
+              "key": "label",
+              "type": "text",
+              "label": "Label",
+              "maxLength": 80,
+              "description": "The name of the link for screen readers, for example Instagram."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pricetiers",
+      "label": "Price Tiers",
+      "icon": "card",
+      "renderFile": "PriceTiers.tsx",
+      "requiredStylesheets": [
+        "price-tiers.css"
+      ],
+      "agentDescription": "Up to 5 price tiers side by side, each a card with a title, a price, a short line, a list of features and a button. A tier marked Featured is lifted and has a ribbon with a star. When a tier has a Deal Price, the Deal Price shows as the price and the regular Price shows crossed out above it.",
+      "settings": [
+        {
+          "key": "tiers",
+          "type": "repeater",
+          "label": "Tiers",
+          "itemTitle": "{title}",
+          "minItems": 1,
+          "maxItems": 5,
+          "default": [
+            {
+              "title": "Starter",
+              "currency": "$",
+              "price": "11",
+              "dealPrice": "",
+              "period": "/mo",
+              "tagline": "Test the waters",
+              "features": "10Gb Data Storage\n1 Domain Name\nFull Access\n1 Year Licence\nFree Support",
+              "buttonText": "Sign up now",
+              "buttonUrl": "#",
+              "featured": false
+            },
+            {
+              "title": "Professional",
+              "currency": "$",
+              "price": "51",
+              "dealPrice": "",
+              "period": "/mo",
+              "tagline": "Get the job done",
+              "features": "50Gb Data Storage\n5 Domain Name\nFull Access\n2 Year Licence\nFree Support",
+              "buttonText": "Sign up now",
+              "buttonUrl": "#",
+              "featured": true
+            },
+            {
+              "title": "Ultimate",
+              "currency": "$",
+              "price": "71",
+              "dealPrice": "",
+              "period": "/mo",
+              "tagline": "The best or nothing",
+              "features": "200Gb Data Storage\n15 Domain Name\nFull Access\n4 Year Licence\nFree Support",
+              "buttonText": "Sign up now",
+              "buttonUrl": "#",
+              "featured": false
+            }
+          ],
+          "fields": [
+            {
+              "key": "title",
+              "type": "text",
+              "label": "Title",
+              "maxLength": 80
+            },
+            {
+              "key": "featured",
+              "type": "boolean",
+              "label": "Featured",
+              "default": false,
+              "description": "Lifts the tier and adds a ribbon with a star."
+            },
+            {
+              "key": "currency",
+              "type": "text",
+              "label": "Currency",
+              "default": "$",
+              "maxLength": 8
+            },
+            {
+              "key": "price",
+              "type": "text",
+              "label": "Price",
+              "maxLength": 20
+            },
+            {
+              "key": "dealPrice",
+              "type": "text",
+              "label": "Deal Price",
+              "maxLength": 20,
+              "description": "When it is set, it shows as the price and the regular Price is crossed out."
+            },
+            {
+              "key": "period",
+              "type": "text",
+              "label": "Period",
+              "default": "/mo",
+              "maxLength": 20
+            },
+            {
+              "key": "tagline",
+              "type": "text",
+              "label": "Tagline",
+              "maxLength": 120
+            },
+            {
+              "key": "features",
+              "type": "textarea",
+              "label": "Features",
+              "rows": 6,
+              "description": "One feature on each line."
+            },
+            {
+              "key": "buttonText",
+              "type": "text",
+              "label": "Button Text",
+              "maxLength": 60
+            },
+            {
+              "key": "buttonUrl",
+              "type": "text",
+              "label": "Button URL",
+              "regex": "^(https?://|mailto:|/|#)",
+              "maxLength": 2048,
+              "description": "Starts with http://, https://, mailto:, / or #."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "scrolldown",
+      "label": "Scroll Down",
+      "icon": "button",
+      "renderFile": "ScrollDown.tsx",
+      "requiredStylesheets": [
+        "scroll-down.css"
+      ],
+      "agentDescription": "A button with a short text above an animated mouse icon. A click scrolls the page smoothly until the element with the target ID is at the top of the window. The target is the CSS ID of another element on the page.",
+      "settings": [
+        {
+          "key": "text",
+          "type": "text",
+          "label": "Text",
+          "default": "Scroll down",
+          "maxLength": 60
+        },
+        {
+          "key": "targetId",
+          "type": "text",
+          "label": "Target ID",
+          "description": "The CSS ID of the element to scroll to, without the #."
+        }
+      ]
+    }
+  ]
+}

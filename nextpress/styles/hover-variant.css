@@ -1,0 +1,10 @@
+/* The canvas hover mode puts np-hover-preview on an element to show its hover styles
+   without a pointer; the hover styles of its descendants show too. */
+@custom-variant hover {
+  &:hover {
+    @slot;
+  }
+  &:is(.np-hover-preview, .np-hover-preview *) {
+    @slot;
+  }
+}

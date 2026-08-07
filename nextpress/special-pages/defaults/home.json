@@ -1,0 +1,46 @@
+[
+  {
+    "key": "core:container-f602532e-4e8a-416e-98d4-7067216f740b",
+    "props": {},
+    "children": [
+      {
+        "key": "core:container-ff76588a-5ec1-4208-a271-766944cbf863",
+        "props": {},
+        "children": [
+          {
+            "key": "core:heading-23e03ae3-e7d0-488a-a8c8-efb5d90300eb",
+            "props": {},
+            "children": [],
+            "settings": {
+              "tag": "h1",
+              "title": "Nextpress",
+              "subheading": "welcome to",
+              "subheadingTag": "h3",
+              "subheadingPosition": "above"
+            },
+            "elementId": "core:heading"
+          },
+          {
+            "key": "core:html-757013e9-ca07-44da-87f0-40698f4c505b",
+            "props": {},
+            "children": [],
+            "settings": {
+              "code": "<div class=\"horizon-line\"></div>"
+            },
+            "elementId": "core:html"
+          }
+        ],
+        "settings": {
+          "layout": "flex",
+          "contentWidth": "full"
+        },
+        "elementId": "core:container"
+      }
+    ],
+    "settings": {
+      "layout": "flex",
+      "contentWidth": "full"
+    },
+    "elementId": "core:container"
+  }
+]

@@ -1,0 +1,98 @@
+import type { ReactNode } from "react";
+import PageRenderer, { type RenderContext } from "NextPress/page-builder/PageRenderer";
+import type { ComposedPage } from "NextPress/templates/composePage";
+import {
+  runWithRequest,
+  type RequestPage,
+  type TaxonomyRequestFields,
+} from "NextPress/request-store/requestStore";
+import { currentRequestUser } from "NextPress/request-store/requestUser";
+import { nextpressRegistries } from "NextPress/registries/nextpressRegistries";
+import { MetaTags, StylesheetLinks } from "NextPress/head/HeadTags";
+import CpanelBar from "NextPress/cpanel-bar/CpanelBar";
+import LayoutStylesheet from "NextPress/templates/LayoutStylesheet";
+import { RegistryStylesheetScope } from "NextPress/head/RegistryStylesheetScope";
+import { getSiteOption } from "NextPress/site-options/siteOptionsCache";
+import { SiteOptionKeys } from "NextPress/site-options/siteOptionKeys";
+import EntranceObserver from "NextPress/page-builder/EntranceObserver";
+import ParallaxObserver from "NextPress/page-builder/ParallaxObserver";
+
+// What a render needs on top of the composed tree.
+export interface PageToRender {
+  compose: () => Promise<ComposedPage>;
+  // The page's own CSS, after the layout's.
+  pageStylesheet: ReactNode;
+}
+
+// The page route's request fields: the page, plus the name of the layout that renders it.
+export function pageRequestFields(requestPage: Omit<RequestPage, "templateName">) {
+  return (templateName: string | undefined) => ({
+    page: { ...requestPage, ...(templateName !== undefined && { templateName }) },
+  });
+}
+
+// Drops undefined values so a loadData sees an absent key rather than one
+// holding undefined.
+function cleanSearchParams(
+  raw: Record<string, string | string[] | undefined>
+): Record<string, string | string[]> {
+  return Object.fromEntries(
+    Object.entries(raw).filter(
+      (entry): entry is [string, string | string[]] => entry[1] !== undefined
+    )
+  );
+}
+
+export default async function RenderedPage({
+  page,
+  requestFields,
+  params,
+  searchParams,
+}: {
+  page: PageToRender;
+  // What the caller adds to the base request context. The layout name comes from the composed tree.
+  requestFields: (templateName: string | undefined) => { page: RequestPage } | TaxonomyRequestFields;
+  params: RenderContext["params"];
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
+  const renderer = new PageRenderer();
+  const composed = await page.compose();
+  const query = cleanSearchParams(searchParams);
+
+  const context = {
+    requestId: crypto.randomUUID(),
+    user: await currentRequestUser(),
+    data: {},
+    ...requestFields(composed.templateName),
+  };
+
+  const [headStylesheets, metaTags, variablesCss] = await Promise.all([
+    nextpressRegistries.stylesheets.getStylesheets("client", context),
+    nextpressRegistries.metaTags.getMetaTags("client", context),
+    getSiteOption(SiteOptionKeys.ThemeVariablesCss, ""),
+  ]);
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <CpanelBar context={context} />
+      <MetaTags tags={metaTags} />
+      {/* Before the element stylesheets, so its precedence group comes first. */}
+      <StylesheetLinks stylesheets={headStylesheets} location="client" />
+      <RegistryStylesheetScope location="client" />
+      {renderer.stylesheets(composed.elements)}
+      <LayoutStylesheet stylesheet={composed.layoutStylesheet} />
+      {/* After the layout stylesheet, so its precedence group comes later. */}
+      {page.pageStylesheet}
+      {/* A style tag stays in the body, so it comes after every stylesheet that React moves into <head>. */}
+      {variablesCss && <style>{variablesCss}</style>}
+      <EntranceObserver />
+      <ParallaxObserver />
+      {await runWithRequest(context, () =>
+        renderer.renderPage(composed.tree, {
+          params,
+          searchParams: query,
+        })
+      )}
+    </div>
+  );
+}

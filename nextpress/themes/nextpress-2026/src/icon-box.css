@@ -1,0 +1,79 @@
+/* The icon position setting writes the flex direction: column is top, row is left. The vertical align setting writes the cross axis. */
+.np-iconbox {
+  display: flex;
+  flex-direction: var(--np-iconbox-direction, row);
+  align-items: var(--np-iconbox-align, flex-start);
+  gap: 30px;
+}
+
+.np-iconbox__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The icon circle setting adds this class. The hover effect, the background and the border belong to the circle. */
+.np-iconbox__icon--circle {
+  box-sizing: border-box;
+  min-width: 84px;
+  aspect-ratio: 1;
+  padding: 16px;
+  border: 1px solid var(--np-iconbox-circle-border, var(--color-border));
+  border-radius: 50%;
+  background: var(--np-iconbox-circle-background, var(--color-card));
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.04);
+  transition: transform 0.3s ease-out;
+}
+
+/* The circle color settings write their dark value into the same variables. */
+.dark .np-iconbox__icon--circle {
+  border-color: var(--np-iconbox-circle-border, var(--color-border-dark));
+  background: var(--np-iconbox-circle-background, var(--color-card-dark));
+}
+
+@media (prefers-color-scheme: dark) {
+  .np-iconbox__icon--circle:where(:not(.light *)) {
+    border-color: var(--np-iconbox-circle-border, var(--color-border-dark));
+    background: var(--np-iconbox-circle-background, var(--color-card-dark));
+  }
+}
+
+/* The hover effect setting writes a transform. A transition holds it while hovered and plays it back when the pointer leaves. */
+.np-iconbox:hover .np-iconbox__icon--circle {
+  transform: var(--np-iconbox-hover, none);
+}
+
+/* The gap sets the space between the title, the description and the link, so a missing one leaves no double space. */
+.np-iconbox__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.np-iconbox__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.np-iconbox__description > :first-child {
+  margin-top: 0;
+}
+
+.np-iconbox__description > :last-child {
+  margin-bottom: 0;
+}
+
+.np-iconbox__link {
+  align-self: flex-start;
+}
+
+.np-iconbox__link.np-core-button--text {
+  padding: 0;
+}

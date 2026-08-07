@@ -1,0 +1,13 @@
+{
+  "viewports": {
+    "desktop": {
+      "container-2b7d9e41-6a35-4c80-b1f2-9e0c3a5d7f44": {
+        "flexDirection": {
+          "value": {
+            "default": "column"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,148 @@
+.np-pricing {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 30px;
+  padding: 10px 0;
+}
+
+.np-pricing__tier {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 85px 30px 50px;
+  text-align: center;
+}
+
+/* The featured tier stands out: it is lifted, with a deeper shadow and a ribbon. */
+.np-pricing__tier--featured {
+  transform: translateY(-10px);
+  box-shadow: 0 20px 43px rgb(0 0 0 / 0.15);
+}
+
+.np-pricing__ribbon {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 58px;
+  padding-bottom: 8px;
+  margin-left: -30px;
+  background: #111;
+  color: #fff;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+
+.np-pricing__title {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 4px;
+}
+
+.np-pricing__price {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 14px;
+}
+
+/* The regular price, crossed out, when a deal price is set. */
+.np-pricing__regular {
+  font-size: 15px;
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.np-pricing__amount-line {
+  display: flex;
+  align-items: flex-end;
+  margin: 0;
+  line-height: 1;
+}
+
+.np-pricing__amount {
+  font-family: "Montserrat", "Open Sans", "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 72px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.np-pricing__currency {
+  align-self: flex-end;
+  margin: 0 4px 12px 0;
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+.np-pricing__period {
+  align-self: flex-start;
+  margin: 6px 0 0 6px;
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+.np-pricing__tagline {
+  margin: 14px 0 0;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* A short line sits before the list and after it. */
+.np-pricing__features {
+  width: 100%;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.np-pricing__features::before,
+.np-pricing__features::after {
+  content: "";
+  display: block;
+  width: 150px;
+  margin: 0 auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.np-pricing__features li {
+  padding: 8px 0;
+}
+
+.np-pricing__features li:first-child {
+  margin-top: 20px;
+}
+
+.np-pricing__features li:last-child {
+  margin-bottom: 20px;
+}
+
+.np-pricing__action {
+  margin-top: 30px;
+}
+
+.dark .np-pricing__features::before,
+.dark .np-pricing__features::after {
+  border-color: var(--color-border-dark);
+}
+
+.dark .np-pricing__ribbon {
+  background: #ededed;
+  color: #111;
+}
+
+/* Without a class the page follows the system, as the other dark rules of the site do. */
+@media (prefers-color-scheme: dark) {
+  .np-pricing__features:where(:not(.light *))::before,
+  .np-pricing__features:where(:not(.light *))::after {
+    border-color: var(--color-border-dark);
+  }
+
+  .np-pricing__ribbon:where(:not(.light *)) {
+    background: #ededed;
+    color: #111;
+  }
+}

@@ -1,0 +1,65 @@
+.np-scroll-down {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.np-scroll-down__text {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+/* The text floats up into view on hover. */
+.np-scroll-down:hover .np-scroll-down__text,
+.np-scroll-down:focus-visible .np-scroll-down__text {
+  opacity: 1;
+  transform: none;
+}
+
+.np-scroll-down__mouse {
+  position: relative;
+  width: 26px;
+  height: 42px;
+  border: 2px solid currentColor;
+  border-radius: 13px;
+}
+
+/* The wheel moves down and fades, then starts again at the top. */
+.np-scroll-down__wheel {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 2px;
+  height: 8px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: currentColor;
+  animation: np-scroll-down-wheel 1.8s ease-in-out infinite;
+}
+
+@keyframes np-scroll-down-wheel {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  20% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

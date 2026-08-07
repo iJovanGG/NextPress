@@ -1,0 +1,25 @@
+[
+  {
+    "key": "header-ab911bd1-9a43-437d-a947-0717e2be7c6d",
+    "elementId": "header",
+    "props": {},
+    "settings": {},
+    "children": []
+  },
+  {
+    "key": "pagecontent-5621ef04-e0df-4fe7-b6e1-03b45f6096e4",
+    "elementId": "pagecontent",
+    "props": {},
+    "settings": {
+      "name": "main"
+    },
+    "children": []
+  },
+  {
+    "key": "footer-bbeae9a9-343b-4b9b-b1b2-5c9056a1b153",
+    "elementId": "footer",
+    "props": {},
+    "settings": {},
+    "children": []
+  }
+]

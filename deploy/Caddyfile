@@ -1,0 +1,14 @@
+# A domain gets HTTPS automatically; ":80" serves plain HTTP on the IP.
+{$SITE_ADDRESS} {
+	# Paths that only vulnerability scanners ask for; NextPress serves none of them.
+	# Never add /.well-known/: Caddy needs it for the HTTPS certificate.
+	@scanners {
+		path *.php *.asp *.aspx *.jsp *.cgi *.env *.sql *.bak *.old *.swp
+		path /.env* /.git* /.svn* /.hg* /.aws* /.ssh* /.DS_Store /.vscode* /.idea*
+		path /wp-* /wordpress* /xmlrpc* /phpmyadmin* /pma* /myadmin* /adminer*
+		path /cgi-bin/* /vendor/* /actuator* /server-status* /solr/* /boaform/* /HNAP1* /owa/* /autodiscover/*
+	}
+	abort @scanners
+
+	reverse_proxy app:3000
+}
