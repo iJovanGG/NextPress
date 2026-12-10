@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { after } from "next/server";
 import PageRenderer, { type RenderContext } from "NextPress/page-builder/PageRenderer";
 import type { ComposedPage } from "NextPress/templates/composePage";
 import {
@@ -16,6 +17,8 @@ import { getSiteOption } from "NextPress/site-options/siteOptionsCache";
 import { SiteOptionKeys } from "NextPress/site-options/siteOptionKeys";
 import EntranceObserver from "NextPress/page-builder/EntranceObserver";
 import ParallaxObserver from "NextPress/page-builder/ParallaxObserver";
+import { cdnTag } from "NextPress/cdn/cdnTags";
+import { saveRouteCdnTags } from "NextPress/db/queries/routeCdnTags";
 
 // What a render needs on top of the composed tree.
 export interface PageToRender {
@@ -46,10 +49,13 @@ function cleanSearchParams(
 export default async function RenderedPage({
   page,
   requestFields,
+  path,
   params,
   searchParams,
 }: {
   page: PageToRender;
+  // The base path of the request, without the query string: the key of its CDN tags.
+  path: string;
   // What the caller adds to the base request context. The layout name comes from the composed tree.
   requestFields: (templateName: string | undefined) => { page: RequestPage } | TaxonomyRequestFields;
   params: RenderContext["params"];
@@ -59,18 +65,44 @@ export default async function RenderedPage({
   const composed = await page.compose();
   const query = cleanSearchParams(searchParams);
 
+  const fields = requestFields(composed.templateName);
   const context = {
     requestId: crypto.randomUUID(),
     user: await currentRequestUser(),
     data: {},
-    ...requestFields(composed.templateName),
+    cdnTags: new Set<string>(),
+    ...fields,
   };
+
+  if ("page" in fields) {
+    context.cdnTags.add(cdnTag("pageType", fields.page.pageType));
+    if (fields.page.templateName !== undefined) context.cdnTags.add(cdnTag("layout", fields.page.templateName));
+  } else {
+    // Also the taxonomy name: the first archive layout of a taxonomy replaces the core one.
+    context.cdnTags.add(cdnTag("archiveLayout", composed.templateName ?? fields.taxonomyName));
+    context.cdnTags.add(cdnTag("archiveLayout", fields.taxonomyName));
+    const archivedTypes = nextpressRegistries.taxonomies.getRoutable(fields.taxonomyName)?.pageTypes ?? [];
+    for (const pageType of archivedTypes) {
+      context.cdnTags.add(cdnTag("pageList", pageType));
+    }
+  }
 
   const [headStylesheets, metaTags, variablesCss] = await Promise.all([
     nextpressRegistries.stylesheets.getStylesheets("client", context),
     nextpressRegistries.metaTags.getMetaTags("client", context),
     getSiteOption(SiteOptionKeys.ThemeVariablesCss, ""),
   ]);
+
+  const body = await runWithRequest(context, () =>
+    renderer.renderPage(composed.tree, {
+      params,
+      searchParams: query,
+    })
+  );
+
+  // A signed-in render can differ from the anonymous one, so it records nothing.
+  // The callback runs after the response, so it sees the tags of the whole render.
+  if (context.user === undefined) after(() => saveRouteCdnTags(path, [...context.cdnTags]));
 
   return (
     <div className="flex flex-1 flex-col">
@@ -87,12 +119,7 @@ export default async function RenderedPage({
       {variablesCss && <style>{variablesCss}</style>}
       <EntranceObserver />
       <ParallaxObserver />
-      {await runWithRequest(context, () =>
-        renderer.renderPage(composed.tree, {
-          params,
-          searchParams: query,
-        })
-      )}
+      {body}
     </div>
   );
 }

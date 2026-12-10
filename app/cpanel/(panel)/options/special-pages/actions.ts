@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { DbExecutor } from "NextPress/db/client";
 import type { SavedPageRoute } from "NextPress/db/queries/routes";
 import { purgeMenus } from "NextPress/menus/menuCache";
+import { purgeCdnMenus, purgeCdnUrlTrees } from "NextPress/cdn/cdnTags";
 import { pageContentTransaction } from "NextPress/page-content/pageContentNotify";
 import { recordMenuInvalidation } from "NextPress/menus/menuInvalidationNotify";
 import {
@@ -101,6 +102,8 @@ export async function saveSpecialPages(
   }
 
   purgeMenus([...menuNames]);
+  await purgeCdnUrlTrees([...urls]);
+  await purgeCdnMenus([...menuNames]);
   for (const url of urls) revalidatePath(`/${url}`);
   revalidatePath("/cpanel/options/special-pages");
   return { message: "Saved." };

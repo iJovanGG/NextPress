@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { purgeCdnMenus, purgeCdnPageLists, purgeCdnUrlTrees } from "NextPress/cdn/cdnTags";
 import { deletePageById, findPageById, uniqueSlug, updatePageById, type PageEntry } from "NextPress/db/queries/pages";
 import type { DbExecutor } from "NextPress/db/client";
 import { deleteRoute, findPageRoute, pageRouteUrls, type SavedPageRoute } from "NextPress/db/queries/routes";
@@ -79,9 +80,14 @@ async function changePages(
   }
 }
 
-function purgeMenusAndRevalidate(moves: SavedPageRoute) {
+async function purgeAfterPageChange({ moves, pages }: ChangedPages): Promise<void> {
   purgeMenus(moves.menuNames);
   for (const url of moves.urls) revalidatePath(`/${url}`);
+  await purgeCdnUrlTrees(moves.urls);
+  await purgeCdnMenus(moves.menuNames);
+  // Only a page that was published is in a list.
+  const published = pages.filter((page) => page.status === "published");
+  await purgeCdnPageLists(published.map((page) => page.pageType));
 }
 
 // The page's url and its redirects 404 from here on; any route under it moves
@@ -131,7 +137,7 @@ export async function trashPages(ids: number[]): Promise<PageActionResult> {
   if ("error" in changed) return changed;
 
   // The public URLs they occupied now serve nothing.
-  purgeMenusAndRevalidate(changed.moves);
+  await purgeAfterPageChange(changed);
   return { ok: true };
 }
 
@@ -170,7 +176,7 @@ export async function draftPages(ids: number[]): Promise<PageActionResult> {
   const changed = await changePages(ids, draftRefusal, draftOne);
   if ("error" in changed) return changed;
 
-  purgeMenusAndRevalidate(changed.moves);
+  await purgeAfterPageChange(changed);
   return { ok: true };
 }
 
@@ -192,7 +198,7 @@ export async function purgePages(ids: number[]): Promise<PageActionResult> {
   const changed = await changePages(ids, purgeRefusal, purgeOne);
   if ("error" in changed) return changed;
 
-  purgeMenusAndRevalidate(changed.moves);
+  await purgeAfterPageChange(changed);
   // A failed delete only logs, so one file left behind does not stop the others.
   for (const page of changed.pages) await deletePageStylesheet(page.meta);
   return { ok: true };

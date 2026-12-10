@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cdnPurgeAll } from "NextPress/cdn/cdnTags";
 import { canCurrentUserManagePlugins } from "NextPress/guards/sectionGuards";
 import {
   activatePlugin,
@@ -30,6 +31,7 @@ export async function activate(name: string): Promise<ActivationResult> {
   const result = await activatePlugin(name);
   await logAddonAction("activate", "plugin", result.name, result.error);
   revalidatePath("/cpanel", "layout");
+  await cdnPurgeAll();
   return result;
 }
 
@@ -39,6 +41,7 @@ export async function deactivate(name: string): Promise<ActivationResult> {
   const result = await deactivatePlugin(name);
   await logAddonAction("deactivate", "plugin", result.name, result.error);
   revalidatePath("/cpanel", "layout");
+  await cdnPurgeAll();
   return result;
 }
 
@@ -57,6 +60,7 @@ export async function deletePlugin(name: string): Promise<ActivationResult> {
   const result = await deleteInstalledPlugin(name);
   await logAddonAction("delete", "plugin", result.name, result.error);
   revalidatePath("/cpanel", "layout");
+  await cdnPurgeAll();
   return result;
 }
 
@@ -66,5 +70,6 @@ export async function reloadPlugin(name: string): Promise<ActivationResult> {
   const result = await reload(name);
   await logAddonAction("reload", "plugin", result.name, result.error);
   revalidatePath("/cpanel", "layout");
+  await cdnPurgeAll();
   return result;
 }

@@ -12,6 +12,7 @@ import {
 import { canCurrentUserManageMenus } from "NextPress/guards/sectionGuards";
 import { db } from "NextPress/db/client";
 import { purgeMenus } from "NextPress/menus/menuCache";
+import { purgeCdnMenus } from "NextPress/cdn/cdnTags";
 import { recordMenuInvalidation } from "NextPress/menus/menuInvalidationNotify";
 import { PRIMARY_MENU } from "NextPress/menus/menuNames";
 import { listGroupRoutesPage, menuRouteGroups } from "NextPress/menus/menuRouteGroups";
@@ -73,6 +74,7 @@ export async function saveMenu(
   }
 
   purgeMenus([menuName]);
+  await purgeCdnMenus([menuName]);
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -82,7 +84,9 @@ export async function createMenu(
 ): Promise<{ name: string } | { error: string }> {
   if (!(await canCurrentUserManageMenus())) return { error: "Not allowed." };
 
-  return addMenuName(name);
+  const added = await addMenuName(name);
+  if ("name" in added) await purgeCdnMenus([added.name]);
+  return added;
 }
 
 export async function deleteMenu(menuName: string): Promise<MenuActionResult> {
@@ -97,6 +101,7 @@ export async function deleteMenu(menuName: string): Promise<MenuActionResult> {
   });
 
   purgeMenus([menuName]);
+  await purgeCdnMenus([menuName]);
   revalidatePath("/", "layout");
   return { ok: true };
 }

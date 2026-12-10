@@ -23,10 +23,12 @@ function defaultRequestPage(name: string, label: string): Omit<RequestPage, "tem
 // A special type's default content, rendered as a core page.
 export default function DefaultSpecialPage({
   name,
+  path,
   defaultContent,
   searchParams,
 }: {
   name: string;
+  path: string;
   defaultContent: SpecialPageDefault;
   searchParams: Record<string, string | string[] | undefined>;
 }) {
@@ -42,6 +44,7 @@ export default function DefaultSpecialPage({
     <RenderedPage
       page={{ compose: () => composePage(body), pageStylesheet }}
       requestFields={pageRequestFields(defaultRequestPage(name, label))}
+      path={path}
       params={{}}
       searchParams={searchParams}
     />

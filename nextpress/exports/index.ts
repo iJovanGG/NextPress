@@ -149,6 +149,23 @@ export function updateSiteOptions(pairs: SiteOptionPair[]): Promise<void> {
   return nextpressMethod("updateSiteOptions")(pairs);
 }
 
+// Records that the page being rendered shows `name:value`, so a later
+// `purgeCdnTag(name, value)` removes the page from the CDN cache. Does nothing
+// outside a public page render.
+export function addCdnTag(name: string, value: string): void {
+  nextpressMethod("addCdnTag")(name, value);
+}
+
+// Removes the cached copies of every page that has the tag. Returns the purged paths.
+export function purgeCdnTag(name: string, value: string): Promise<string[]> {
+  return nextpressMethod("purgeCdnTag")(name, value);
+}
+
+// For a change that no tag describes. Removes every cached page.
+export function cdnPurgeAll(): Promise<void> {
+  return nextpressMethod("cdnPurgeAll")();
+}
+
 export function deleteSiteOption(key: SiteOptionKeyInput): Promise<void> {
   return nextpressMethod("deleteSiteOption")(key);
 }

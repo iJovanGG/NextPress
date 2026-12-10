@@ -2,6 +2,7 @@
 import { currentUser, type CachedSession } from "NextPress/authentication/currentUser";
 
 import { revalidatePath } from "next/cache";
+import { purgeCdnMenus, purgeCdnPageLists, purgeCdnUrlTrees } from "NextPress/cdn/cdnTags";
 
 import { loadOptions } from "NextPress/page-builder/registry/optionsLoader";
 import type { SimulatedPageContext } from "NextPress/page-builder/types/simulatedContext";
@@ -360,8 +361,11 @@ async function savePageRoutes(
   );
 }
 
-function revalidateUrls(urls: string[]): void {
-  for (const url of urls) revalidatePath(`/${url}`);
+// A page change also moves the items of the menus that link to it.
+async function revalidateUrls(moves: { urls: string[]; menuNames: string[] }): Promise<void> {
+  for (const url of moves.urls) revalidatePath(`/${url}`);
+  await purgeCdnUrlTrees(moves.urls);
+  await purgeCdnMenus(moves.menuNames);
 }
 
 // The stored document with its special type as the builder shows it.
@@ -411,7 +415,7 @@ async function saveSpecialType(input: SavePageInput, page: PageDocumentData): Pr
       return written;
     });
     purgeMenus(moved.menuNames);
-    revalidateUrls(moved.urls);
+    await revalidateUrls(moved);
     const storedType = requested === "" ? undefined : requested;
     return { ok: true, page: savedPageDocument({ ...page, specialType: storedType }) };
   } catch (error) {
@@ -719,7 +723,8 @@ async function createNewPage(
     return created;
   });
   purgeMenus(routeSave.menuNames);
-  revalidateUrls(routeSave.urls);
+  await revalidateUrls(routeSave);
+  if (page.status === "published") await purgeCdnPageLists([page.pageType]);
   return page;
 }
 
@@ -762,7 +767,8 @@ async function updateStoredPage(
   if (!page) return undefined;
 
   if (!prepared.stylesheet) await deletePageStylesheet(existing.meta);
-  revalidateUrls(routeSave.urls);
+  await revalidateUrls(routeSave);
+  if (existing.status === "published" || page.status === "published") await purgeCdnPageLists([page.pageType]);
   return page;
 }
 

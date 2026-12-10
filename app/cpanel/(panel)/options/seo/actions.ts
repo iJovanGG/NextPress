@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cdnPurgeAll } from "NextPress/cdn/cdnTags";
 import { canCurrentUserManageOptions } from "NextPress/guards/sectionGuards";
 import { saveOptionFields } from "NextPress/site-options/saveOptionFields";
 import type { SaveOptionsState } from "NextPress/cpanel-components/options/types";
@@ -18,5 +19,6 @@ export async function saveSeoOptions(
   // The locale sets <html lang> in the root layout.
   revalidatePath("/", "layout");
   revalidatePath("/cpanel/options/seo");
+  await cdnPurgeAll();
   return result;
 }

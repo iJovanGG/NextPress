@@ -59,8 +59,10 @@ describe("nextpressMethods", () => {
     registerNextpressMethods();
 
     expect(Object.keys(globalThis.__NEXTPRESS_METHODS__ ?? {}).sort()).toEqual([
+      "addCdnTag",
       "addPageTerms",
       "callServerActionOnServer",
+      "cdnPurgeAll",
       "checkNpFormSubmission",
       "clearRateLimit",
       "commitFiles",
@@ -103,6 +105,7 @@ describe("nextpressMethods", () => {
       "presignNextpressFormFields",
       "presignPrivateDownload",
       "presignUploadTicket",
+      "purgeCdnTag",
       "putObject",
       "putObjectBody",
       "putPrivateObject",

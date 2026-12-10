@@ -53,6 +53,7 @@ import { commitFiles } from "NextPress/uploads/commitFiles";
 import { presignUploadTicket } from "NextPress/media/uploadTicket";
 import { clearRateLimit, hitRateLimit } from "NextPress/rate-limit/hitRateLimit";
 import { hashedClientIp } from "NextPress/rate-limit/hashedClientIp";
+import { addCdnTag, cdnPurgeAll, purgeCdnTag } from "NextPress/cdn/cdnTags";
 
 // The host methods an addon calls through nextpress/exports. The barrel reads
 // them from globalThis, so dist/exports bundles no second copy of them.
@@ -116,6 +117,9 @@ const methods = {
   hitRateLimit,
   clearRateLimit,
   hashedClientIp,
+  addCdnTag,
+  purgeCdnTag,
+  cdnPurgeAll,
 };
 
 export type NextpressMethods = typeof methods;

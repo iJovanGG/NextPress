@@ -26,10 +26,12 @@ export async function renderSpecialPage(
   name: string,
   searchParams: Record<string, string | string[] | undefined>
 ): Promise<ReactElement | null> {
+  const path = nextpressRegistries.specialPages.get(name)?.staticRoute ?? "/";
+
   return lookupSpecialPage(name, {
-    page: (page) => <PublicPage page={page} params={{}} searchParams={searchParams} />,
+    page: (page) => <PublicPage page={page} path={path} params={{}} searchParams={searchParams} />,
     defaultContent: (defaultContent) => (
-      <DefaultSpecialPage name={name} defaultContent={defaultContent} searchParams={searchParams} />
+      <DefaultSpecialPage name={name} path={path} defaultContent={defaultContent} searchParams={searchParams} />
     ),
   });
 }

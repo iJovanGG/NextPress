@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { contentHash } from "NextPress/helpers/hash";
 import { revalidatePath } from "next/cache";
+import { purgeCdnTag } from "NextPress/cdn/cdnTags";
 import { getCurrentUserRole } from "NextPress/authorization/roles";
 import { blockedElementsError } from "NextPress/page-builder/blockedElements";
 import { invalidFilterError } from "NextPress/filters/invalidFilterError";
@@ -110,6 +111,10 @@ export async function saveLayout(input: SaveTemplateInput): Promise<TemplateActi
     return { ok: false, error: "Could not save the layout." };
   }
 
+  // `pageType` also covers pages that the core layout rendered until this first save.
+  await purgeCdnTag("layout", input.pageType);
+  await purgeCdnTag("pageType", input.pageType);
+
   revalidatePath("/cpanel/templates");
   return { ok: true };
 }
@@ -138,6 +143,8 @@ export async function saveArchiveLayout(input: SaveTemplateInput): Promise<Templ
     console.error("[nextpress] saveArchiveLayout failed", error);
     return { ok: false, error: "Could not save the archive layout." };
   }
+
+  await purgeCdnTag("archiveLayout", input.pageType);
 
   revalidatePath("/cpanel/templates");
   return { ok: true };

@@ -49,10 +49,12 @@ function requestPageOf(page: PageEntry): Omit<RequestPage, "templateName"> {
 
 export default function PublicPage({
   page,
+  path,
   params,
   searchParams,
 }: {
   page: PageEntry;
+  path: string;
   params: RenderContext["params"];
   searchParams: Record<string, string | string[] | undefined>;
 }) {
@@ -65,6 +67,7 @@ export default function PublicPage({
     <RenderedPage
       page={{ compose: () => composePage(page), pageStylesheet }}
       requestFields={pageRequestFields(requestPageOf(page))}
+      path={path}
       params={params}
       searchParams={searchParams}
     />

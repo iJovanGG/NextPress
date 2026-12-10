@@ -6,10 +6,12 @@ import RenderedPage from "./RenderedPage";
 
 export default async function ArchivePage({
   archive,
+  path,
   params,
   searchParams,
 }: {
   archive: ArchiveTarget;
+  path: string;
   params: RenderContext["params"];
   searchParams: Record<string, string | string[] | undefined>;
 }) {
@@ -19,6 +21,7 @@ export default async function ArchivePage({
     <RenderedPage
       page={{ compose: () => composeArchive(archive.taxonomy.name), pageStylesheet: null }}
       requestFields={() => fields}
+      path={path}
       params={params}
       searchParams={searchParams}
     />

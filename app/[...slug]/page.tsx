@@ -47,15 +47,16 @@ export default async function CmsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
-  const route = await routeForPath(pathOf(slug));
+  const path = pathOf(slug);
+  const route = await routeForPath(path);
 
   if (route?.kind === "archive") {
-    return <ArchivePage archive={route.archive} params={{ slug }} searchParams={await searchParams} />;
+    return <ArchivePage archive={route.archive} path={path} params={{ slug }} searchParams={await searchParams} />;
   }
 
   // Undeclared is missing: the addon defining this type is inactive, and its
   // pages go with it. The record survives, so reactivating brings them back.
   if (route?.kind !== "page" || !isServed(route.page)) notFound();
 
-  return <PublicPage page={route.page} params={{ slug }} searchParams={await searchParams} />;
+  return <PublicPage page={route.page} path={path} params={{ slug }} searchParams={await searchParams} />;
 }

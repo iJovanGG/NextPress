@@ -27,6 +27,7 @@ vi.mock("NextPress/page-builder/pageStylesheet", async (importOriginal) => ({
   deleteStoredStylesheet: async () => undefined,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("NextPress/cdn/cdnTags", () => ({ purgeCdnTag: vi.fn() }));
 vi.mock("NextPress/page-content/pageContentNotify", () => ({
   pageContentTransaction: (write: (tx: object) => Promise<unknown>) => write({}),
 }));

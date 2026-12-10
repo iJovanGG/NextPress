@@ -24,6 +24,8 @@ export interface RequestContext {
   // Free-form and addon-owned. Key collisions are the addon author's problem;
   // a `blog:` prefix is convention, not enforcement.
   data: Record<string, unknown>;
+  // The CDN tags of a public page render, each `name:value`. Absent elsewhere.
+  cdnTags?: Set<string>;
 }
 
 // What a page render knows on top of the base. The builder simulates it, so a

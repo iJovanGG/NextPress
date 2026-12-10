@@ -5,6 +5,7 @@ import { pageTerms } from "../schema/pageTerms";
 import { routes } from "../schema/routes";
 import { terms } from "../schema/terms";
 import { nextpressRegistries } from "NextPress/registries/nextpressRegistries";
+import { addCdnTag } from "NextPress/cdn/cdnTags";
 import { withoutStyleColumn } from "./styleColumn";
 import { toPageEntry, type PageEntry } from "./pages";
 import { escapeLike } from "./slug";
@@ -268,6 +269,7 @@ export async function getPagesByPageType(
   conf: OffsetPagination | KeysetPagination = {}
 ): Promise<OffsetResult | KeysetResult> {
   const names = typeNames(pageTypes);
+  for (const name of names) addCdnTag("pageList", name);
   if (names.length === 0) return emptyResult(conf);
 
   return listPublishedPages(inArray(pages.pageType, names), conf);
@@ -420,6 +422,7 @@ export async function getPagesForTerm(
   const taxonomy = term && nextpressRegistries.taxonomies.get(term.taxonomy);
   if (!term || !taxonomy) return emptyResult(conf);
 
+  for (const name of taxonomy.pageTypes) addCdnTag("pageList", name);
   const inTaxonomyTypes = inArray(pages.pageType, taxonomy.pageTypes);
   if (!includeDescendants && sortByPageTermOrder) return listTermPages(termId, inTaxonomyTypes, conf);
 
@@ -442,6 +445,7 @@ export async function getPagesForTaxonomy(
   const taxonomy = nextpressRegistries.taxonomies.get(name);
   if (!taxonomy) return emptyResult(conf);
 
+  for (const name of taxonomy.pageTypes) addCdnTag("pageList", name);
   const inTaxonomy = inArray(
     pageTerms.termId,
     db.select({ id: terms.id }).from(terms).where(eq(terms.taxonomy, name))

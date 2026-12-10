@@ -13,6 +13,7 @@ export * from "./outboxEvents";
 export * from "./pageElementRolePermissions";
 export * from "./pageTerms";
 export * from "./pages";
+export * from "./routeCdnTags";
 export * from "./routes";
 export * from "./siteOptions";
 export * from "./templates";

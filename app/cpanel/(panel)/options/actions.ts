@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cdnPurgeAll } from "NextPress/cdn/cdnTags";
 import { canCurrentUserManageOptions } from "NextPress/guards/sectionGuards";
 import { saveOptionFields } from "NextPress/site-options/saveOptionFields";
 import type { SaveOptionsState } from "NextPress/cpanel-components/options/types";
@@ -21,5 +22,6 @@ export async function saveBasicOptions(
   // would leave the public site stale.
   revalidatePath("/", "layout");
   revalidatePath("/cpanel/options");
+  await cdnPurgeAll();
   return result;
 }

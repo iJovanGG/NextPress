@@ -26,6 +26,7 @@ import type { TableQuery, TableResult } from "NextPress/cpanel-components/table/
 import { allowedTaxonomy } from "NextPress/guards/taxonomyGuards";
 import { db, type DbExecutor } from "NextPress/db/client";
 import { purgeMenus } from "NextPress/menus/menuCache";
+import { purgeCdnTag, purgeCdnUrlTrees } from "NextPress/cdn/cdnTags";
 import { recordMenuInvalidation } from "NextPress/menus/menuInvalidationNotify";
 import {
   asTermSortKey,
@@ -100,7 +101,10 @@ export async function moveTermPagesAction(
   const route = taxonomy.routable
     ? await findCanonicalRoute(taxonomyTargetType(taxonomy.name), termId)
     : undefined;
-  if (route) revalidatePath(`/${route.urlPath}`);
+  if (route) {
+    revalidatePath(`/${route.urlPath}`);
+    await purgeCdnUrlTrees([route.urlPath]);
+  }
 
   return { ok: true };
 }
@@ -130,7 +134,7 @@ export async function createTermAction(
 ): Promise<TermActionResult> {
   const taxonomy = await allowedTaxonomy(taxonomyName, "manage");
   if (!taxonomy) return { ok: false, error: "Not allowed." };
-  return writeTerm((tx) => createTerm(taxonomy, input, tx));
+  return writeTerm(taxonomy, undefined, (tx) => createTerm(taxonomy, input, tx));
 }
 
 export async function updateTermAction(
@@ -140,7 +144,7 @@ export async function updateTermAction(
 ): Promise<TermActionResult> {
   const taxonomy = await allowedTaxonomy(taxonomyName, "edit");
   if (!taxonomy) return { ok: false, error: "Not allowed." };
-  return writeTerm((tx) => updateTerm(taxonomy, id, input, tx));
+  return writeTerm(taxonomy, id, (tx) => updateTerm(taxonomy, id, input, tx));
 }
 
 export async function deleteTermAction(
@@ -150,12 +154,25 @@ export async function deleteTermAction(
 ): Promise<TermActionResult> {
   const taxonomy = await allowedTaxonomy(taxonomyName, "delete");
   if (!taxonomy) return { ok: false, error: "Not allowed." };
-  return writeTerm((tx) => deleteTerm(taxonomy, id, createRedirectRoute, tx));
+  return writeTerm(taxonomy, id, (tx) => deleteTerm(taxonomy, id, createRedirectRoute, tx));
 }
 
 // The menu event commits with the term, so another instance never reloads a
 // menu from before it; the local purge waits for the commit.
-async function writeTerm(write: (tx: DbExecutor) => Promise<TermWriteResult>): Promise<TermActionResult> {
+//
+// A term write changes every archive of its taxonomy. The pages under the term's old url move
+// or go with it, so their CDN tags go too.
+async function oldTermUrl(taxonomy: { name: string }, termId: number): Promise<string | undefined> {
+  const urls = await termUrlPaths(taxonomy, [termId]);
+  return urls.get(termId);
+}
+
+async function writeTerm(
+  taxonomy: { name: string },
+  termId: number | undefined,
+  write: (tx: DbExecutor) => Promise<TermWriteResult>
+): Promise<TermActionResult> {
+  const oldUrl = termId === undefined ? undefined : await oldTermUrl(taxonomy, termId);
   const result = await db.transaction(async (tx) => {
     const written = await write(tx);
     if (!("error" in written)) await recordMenuInvalidation(tx, written.menuNames);
@@ -164,5 +181,7 @@ async function writeTerm(write: (tx: DbExecutor) => Promise<TermWriteResult>): P
 
   if ("error" in result) return { ok: false, error: result.error };
   purgeMenus(result.menuNames);
+  await purgeCdnTag("archiveLayout", taxonomy.name);
+  if (oldUrl !== undefined) await purgeCdnUrlTrees([oldUrl]);
   return { ok: true, id: result.id };
 }

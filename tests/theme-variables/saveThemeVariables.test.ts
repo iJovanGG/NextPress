@@ -10,6 +10,7 @@ const deleteSiteOptions = vi.fn();
 const getSiteOption = vi.fn();
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("NextPress/cdn/cdnTags", () => ({ cdnPurgeAll: vi.fn() }));
 vi.mock("NextPress/guards/sectionGuards", () => ({
   canCurrentUserManageOptions: () => canManageOptions(),
 }));

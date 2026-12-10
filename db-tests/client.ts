@@ -20,7 +20,7 @@ export const rawTestSql = sql;
 export async function truncateAll(): Promise<void> {
   await sql.unsafe(
     `truncate table media, file_uploads, "user", account, session, pages, menu_items, routes, terms, templates,
-     site_options, addons, verification, mail_templates, forms, form_submissions, page_element_role_permissions, outbox_events restart identity cascade`
+     site_options, addons, verification, mail_templates, forms, form_submissions, page_element_role_permissions, outbox_events, route_cdn_tags restart identity cascade`
   );
   // The ids restart, so a cached page of an earlier test would answer for a new one.
   purgePageContent();
