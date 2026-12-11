@@ -1,12 +1,23 @@
 import { CORE_KEY } from "NextPress/addons/types";
 import { nextpressRegistries } from "NextPress/registries/nextpressRegistries";
 import { withCdnPurgeLock, type DueCdnPurge } from "NextPress/db/queries/cdnPurgeActions";
+import { countEmptyRun, resetEmptyRuns } from "NextPress/cron/cronJobStates";
+import type { CronRunContext } from "NextPress/cron/types";
 import { PAGE_TAG, PURGE_EVERYTHING } from "./cacheTags";
 import { cdnPurgeSettings, isCdnPurgeOn, purgeIntervalSeconds, purgeSchedule } from "./cdnPurgeConfig";
 
 export const CDN_PURGE_JOB_KEY = "core:cdn-purge";
 
 const REQUEST_TIMEOUT_MS = 15_000;
+
+const MIN_IDLE_RUNS_BEFORE_STOP = 10;
+
+// An action waits for its delay, so the job must outlast the delay by two runs.
+function idleRunsBeforeStop(): number {
+  const settings = cdnPurgeSettings();
+  const interval = purgeIntervalSeconds(settings.requestsPerMinute);
+  return Math.max(MIN_IDLE_RUNS_BEFORE_STOP, Math.ceil(settings.delaySeconds / interval) + 2);
+}
 
 interface PurgeBatch {
   body: object;
@@ -58,21 +69,35 @@ async function sendPurge(body: object): Promise<boolean> {
 }
 
 // One instance at a time, and at most one request in each interval. Failed actions stay queued.
-export async function runCdnPurge(): Promise<void> {
-  if (!isCdnPurgeOn()) return;
+// True only when the run read the queue and found nothing due. A run that the lock or the interval
+// blocked read nothing, and a run that called Cloudflare, accepted or not, leaves work behind.
+export async function runCdnPurge(): Promise<boolean> {
+  if (!isCdnPurgeOn()) return true;
 
+  let idle = false;
   const settings = cdnPurgeSettings();
   await withCdnPurgeLock(async (queue) => {
     if (await queue.isInsideInterval(purgeIntervalSeconds(settings.requestsPerMinute))) return;
 
     const due = await queue.listDue(settings.delaySeconds);
     const batch = everythingBatch(due) ?? pageBatch(due) ?? tagBatch(due, settings.tagsPerRequest);
-    if (batch === undefined) return;
+    if (batch === undefined) {
+      idle = true;
+      return;
+    }
 
     if (!(await sendPurge(batch.body))) return;
     await queue.deleteDue(batch.ids);
     await queue.markRequested();
   });
+  return idle;
+}
+
+export async function runCdnPurgeJob(context: CronRunContext): Promise<void> {
+  const idle = await runCdnPurge();
+
+  if (idle) countEmptyRun(CDN_PURGE_JOB_KEY, idleRunsBeforeStop(), context.task);
+  else resetEmptyRuns(CDN_PURGE_JOB_KEY);
 }
 
 export function registerCdnPurgeJob(): void {
@@ -80,6 +105,6 @@ export function registerCdnPurgeJob(): void {
 
   nextpressRegistries.cron.add(CORE_KEY, CDN_PURGE_JOB_KEY, {
     schedule: purgeSchedule(cdnPurgeSettings().requestsPerMinute),
-    run: runCdnPurge,
+    run: runCdnPurgeJob,
   });
 }

@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
 import { isUuid } from "NextPress/components/input-controls/basicValidators";
+import { recordUploadSweepWake, wakeUploadSweep } from "NextPress/uploads/uploadSweepWake";
 import { db, type DbExecutor } from "NextPress/db/client";
 import {
   createPendingMedia,
@@ -44,15 +45,19 @@ export async function createMediaUpload(input: PendingMediaInput): Promise<{
   mediaId: number;
   uploadId: string;
 }> {
-  return db.transaction(async (tx) => {
+  const created = await db.transaction(async (tx) => {
     const mediaId = await createPendingMedia(input, tx);
     const [saved] = await tx
       .insert(fileUploads)
       .values({ mediaId, key: input.key, uploadType: "media", visibility: "public" })
       .returning({ id: fileUploads.id });
 
+    await recordUploadSweepWake(tx);
     return { mediaId, uploadId: saved.id };
   });
+
+  wakeUploadSweep();
+  return created;
 }
 
 export interface FileUploadInput {
@@ -67,19 +72,37 @@ export interface FileUploadInput {
 
 // An upload with no media record, which must be committed before `validUntil`.
 export async function createFileUpload(input: FileUploadInput): Promise<string> {
-  const [saved] = await db
-    .insert(fileUploads)
-    .values({
-      key: input.key,
-      scope: input.scope,
-      validUntil: input.validUntil,
-      fileData: { name: input.name },
-      uploadType: input.uploadType,
-      visibility: input.visibility ?? "public",
-    })
-    .returning({ id: fileUploads.id });
+  const uploadId = await db.transaction(async (tx) => {
+    const [saved] = await tx
+      .insert(fileUploads)
+      .values({
+        key: input.key,
+        scope: input.scope,
+        validUntil: input.validUntil,
+        fileData: { name: input.name },
+        uploadType: input.uploadType,
+        visibility: input.visibility ?? "public",
+      })
+      .returning({ id: fileUploads.id });
 
-  return saved.id;
+    await recordUploadSweepWake(tx);
+    return saved.id;
+  });
+
+  wakeUploadSweep();
+  return uploadId;
+}
+
+// True while any upload still waits for a verdict, a commit or a removal. The statuses are literal
+// so the planner can match the partial indexes.
+export async function hasFileUploadWork(): Promise<boolean> {
+  const [found] = await db.execute<{ found: boolean }>(sql`
+    select (
+      exists (select 1 from file_uploads where status = 'pending')
+      or exists (select 1 from file_uploads where status = 'ready')
+      or exists (select 1 from file_uploads where status = 'to_be_deleted')
+    ) as found`);
+  return found.found;
 }
 
 // Undefined for an upload with no media record.

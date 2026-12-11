@@ -4,6 +4,7 @@ import { db, type DbExecutor } from "../client";
 import { user } from "../schema/auth";
 import { fileUploads, type FileUploadVisibility } from "../schema/fileUploads";
 import type { SubmissionField } from "NextPress/forms/shared/formTypes";
+import { recordUploadSweepWake, wakeUploadSweep } from "NextPress/uploads/uploadSweepWake";
 import { formSubmissions, formSubmissionUploads } from "../schema/formSubmissions";
 
 export interface FormSubmission {
@@ -81,16 +82,20 @@ export interface MarkedUpload {
 
 // The cascade deletes the links, and their trigger marks the committed uploads in the same transaction.
 async function deleteSubmissionsWhere(where: SQL): Promise<MarkedUpload[]> {
-  return db.transaction(async (tx) => {
-    const marked = await tx
+  const marked = await db.transaction(async (tx) => {
+    const found = await tx
       .select({ id: fileUploads.id, key: fileUploads.key, visibility: fileUploads.visibility })
       .from(formSubmissionUploads)
       .innerJoin(formSubmissions, eq(formSubmissions.id, formSubmissionUploads.submissionId))
       .innerJoin(fileUploads, eq(fileUploads.id, formSubmissionUploads.uploadId))
       .where(and(where, eq(fileUploads.status, "committed")));
     await tx.delete(formSubmissions).where(where);
-    return marked;
+    if (found.length > 0) await recordUploadSweepWake(tx);
+    return found;
   });
+
+  if (marked.length > 0) wakeUploadSweep();
+  return marked;
 }
 
 export async function deleteFormSubmissionById(id: number): Promise<MarkedUpload[]> {

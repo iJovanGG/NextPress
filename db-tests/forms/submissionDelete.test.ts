@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, expect, test, vi } from "vitest";
-import { closeTestDb, rawTestSql, seedUser, truncateAll } from "../client";
+import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
+import { closeTestDb, rawTestSql, seedUser, truncateAll, whileOutboxInsertsFail } from "../client";
 
 // The setup inserts uploads and submissions directly. Only the folder delete of the bucket is replaced.
 vi.mock("NextPress/db/client", async () => ({
@@ -22,6 +22,9 @@ const { createFormAction, deleteFormAction, deleteFormSubmissionAction, deleteFo
 );
 const { createFileUpload, createMediaUpload } = await import("NextPress/db/queries/fileUploads");
 const { insertFormSubmission } = await import("NextPress/db/queries/formSubmissions");
+const { registerUploadSweep } = await import("NextPress/uploads/uploadSweep");
+const { UPLOAD_SWEEP_KEY } = await import("NextPress/uploads/uploadSweepWake");
+const { nextpressRegistries } = await import("NextPress/registries/nextpressRegistries");
 
 import type { FileUploadStatus } from "NextPress/db/schema/fileUploads";
 
@@ -32,7 +35,21 @@ beforeEach(async () => {
   await truncateAll();
 });
 
+afterEach(() => {
+  delete process.env.NEXTPRESS_MULTI_INSTANCE;
+  nextpressRegistries.cron.remove(UPLOAD_SWEEP_KEY);
+});
+
 afterAll(closeTestDb);
+
+// The sweep job, stopped as an idle job is.
+function stoppedSweep() {
+  registerUploadSweep();
+  const task = nextpressRegistries.cron.find(UPLOAD_SWEEP_KEY)!.runningCronJob;
+  task.stop();
+  vi.spyOn(console, "log").mockImplementation(() => undefined);
+  return task;
+}
 
 async function newForm(): Promise<number> {
   const created = await createFormAction("Jobs");
@@ -205,4 +222,96 @@ test("a bulk delete removes the folders of private uploads from the private buck
   await deleteFormSubmissionsAction([id]);
 
   expect(storage.deleteUploadFolder.mock.calls).toEqual([[await folderOf(privateUpload), "private"]]);
+});
+
+test("a delete that marks uploads starts a stopped sweep", async () => {
+  const formId = await newForm();
+  const id = await submissionWith(formId, [await uploadWith(formId, "committed")]);
+  const task = stoppedSweep();
+
+  await deleteFormSubmissionAction(id);
+
+  expect(task.getStatus()).not.toBe("stopped");
+});
+
+test("a bulk delete that marks uploads starts a stopped sweep", async () => {
+  const formId = await newForm();
+  const id = await submissionWith(formId, [await uploadWith(formId, "committed")]);
+  const task = stoppedSweep();
+
+  await deleteFormSubmissionsAction([id]);
+
+  expect(task.getStatus()).not.toBe("stopped");
+});
+
+test("a delete that marks no upload leaves a stopped sweep stopped", async () => {
+  const formId = await newForm();
+  const id = await submissionWith(formId, []);
+  const task = stoppedSweep();
+
+  await deleteFormSubmissionAction(id);
+
+  expect(task.getStatus()).toBe("stopped");
+});
+
+// The cascade marks the uploads of its submissions, and only the sweep removes them.
+test("a form delete starts a stopped sweep", async () => {
+  const formId = await newForm();
+  await submissionWith(formId, [await uploadWith(formId, "committed")]);
+  const task = stoppedSweep();
+
+  await deleteFormAction(formId);
+
+  expect(task.getStatus()).not.toBe("stopped");
+});
+
+async function wakeEvents(): Promise<unknown[]> {
+  const rows = await rawTestSql`select payload from outbox_events where channel = 'cron_wake' order by id`;
+  return rows.map((row) => row.payload);
+}
+
+test("a delete that marks uploads tells the other instances to wake the sweep", async () => {
+  process.env.NEXTPRESS_MULTI_INSTANCE = "1";
+  const formId = await newForm();
+  const id = await submissionWith(formId, [await uploadWith(formId, "committed")]);
+  await rawTestSql`delete from outbox_events`;
+
+  await deleteFormSubmissionAction(id);
+
+  expect(await wakeEvents()).toEqual([{ jobKey: UPLOAD_SWEEP_KEY }]);
+});
+
+test("a delete that marks no upload records no event", async () => {
+  process.env.NEXTPRESS_MULTI_INSTANCE = "1";
+  const formId = await newForm();
+  const id = await submissionWith(formId, []);
+  await rawTestSql`delete from outbox_events`;
+
+  await deleteFormSubmissionAction(id);
+
+  expect(await wakeEvents()).toEqual([]);
+});
+
+test("a form delete tells the other instances to wake the sweep", async () => {
+  process.env.NEXTPRESS_MULTI_INSTANCE = "1";
+  const formId = await newForm();
+  await submissionWith(formId, [await uploadWith(formId, "committed")]);
+  await rawTestSql`delete from outbox_events`;
+
+  await deleteFormAction(formId);
+
+  expect(await wakeEvents()).toEqual([{ jobKey: UPLOAD_SWEEP_KEY }]);
+});
+
+// The event is part of the delete, so the marked uploads are never left without a wake.
+test("a delete and its event are saved together", async () => {
+  process.env.NEXTPRESS_MULTI_INSTANCE = "1";
+  const formId = await newForm();
+  const id = await submissionWith(formId, [await uploadWith(formId, "committed")]);
+
+  await whileOutboxInsertsFail(async () => {
+    await expect(deleteFormSubmissionAction(id)).rejects.toThrow();
+  });
+
+  expect(await submissionIds()).toEqual([id]);
 });

@@ -5,7 +5,7 @@ const validateMock = vi.fn();
 
 vi.mock("node-cron", () => ({
   default: {
-    schedule: (expression: string, fn: () => void) =>
+    schedule: (expression: string, fn: (context: object) => unknown) =>
       scheduleMock(expression, fn),
     validate: (expression: string) => validateMock(expression),
   },
@@ -18,11 +18,12 @@ const registry = new CronRegistry();
 const EVERY_MINUTE = "* * * * *";
 
 // One per schedule() call, so a test can assert which timer was stopped.
-function task() {
-  return { stop: vi.fn() };
+function task(status = "idle") {
+  return { stop: vi.fn(), start: vi.fn(), getStatus: vi.fn(() => status) };
 }
 
 beforeEach(() => {
+  vi.restoreAllMocks();
   for (const job of registry.values()) registry.remove(job.key);
 
   scheduleMock.mockReset();
@@ -145,5 +146,43 @@ describe("failure containment", () => {
     await expect(fired!()).resolves.toBeUndefined();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+  });
+});
+
+describe("run context", () => {
+  // The job stops itself through the task that the registry holds.
+  test("passes the held task to the job", async () => {
+    const running = task();
+    scheduleMock.mockReturnValue(running);
+    const run = vi.fn();
+
+    registry.add("core", "sweep", { schedule: EVERY_MINUTE, run });
+    await scheduleMock.mock.calls[0][1]({ date: new Date(0) });
+
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ task: running, date: new Date(0) }));
+  });
+});
+
+describe("start", () => {
+  test("starts a stopped task", () => {
+    const stopped = task("stopped");
+    scheduleMock.mockReturnValue(stopped);
+    registry.add("core", "sweep", { schedule: EVERY_MINUTE, run: vi.fn() });
+
+    expect(registry.start("sweep")).toBe(true);
+    expect(stopped.start).toHaveBeenCalled();
+  });
+
+  test("leaves a running task alone", () => {
+    const running = task("idle");
+    scheduleMock.mockReturnValue(running);
+    registry.add("core", "sweep", { schedule: EVERY_MINUTE, run: vi.fn() });
+
+    expect(registry.start("sweep")).toBe(false);
+    expect(running.start).not.toHaveBeenCalled();
+  });
+
+  test("an unknown key starts nothing", () => {
+    expect(registry.start("never-registered")).toBe(false);
   });
 });

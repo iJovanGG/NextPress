@@ -26,6 +26,16 @@ export async function truncateAll(): Promise<void> {
   purgePageContent();
 }
 
+// Hides the outbox table, so an insert into it fails. Proves that a write and its event share a transaction.
+export async function whileOutboxInsertsFail(run: () => Promise<void>): Promise<void> {
+  await sql`alter table outbox_events rename to outbox_events_hidden`;
+  try {
+    await run();
+  } finally {
+    await sql`alter table outbox_events_hidden rename to outbox_events`;
+  }
+}
+
 export async function closeTestDb(): Promise<void> {
   await sql.end();
 }

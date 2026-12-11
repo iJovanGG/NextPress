@@ -1,5 +1,5 @@
 import { eq, inArray, sql } from "drizzle-orm";
-import { db } from "../client";
+import { db, type DbExecutor } from "../client";
 import { cdnPurgeActions } from "../schema/cdnPurgeActions";
 import { systemState } from "../schema/systemState";
 
@@ -20,8 +20,8 @@ export interface CdnPurgeRun {
   markRequested(): Promise<void>;
 }
 
-export async function addCdnPurgeAction(action: string): Promise<void> {
-  await db.insert(cdnPurgeActions).values({ action });
+export async function addCdnPurgeAction(action: string, executor: DbExecutor = db): Promise<void> {
+  await executor.insert(cdnPurgeActions).values({ action });
 }
 
 export async function countCdnPurgeActions(): Promise<number> {

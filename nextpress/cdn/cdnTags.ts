@@ -1,6 +1,10 @@
 import { getRequestContext } from "NextPress/request-store/requestStore";
 import { addCdnPurgeAction } from "NextPress/db/queries/cdnPurgeActions";
+import { db } from "NextPress/db/client";
+import { wakeCronJob } from "NextPress/cron/cronJobStates";
+import { recordCronWake } from "NextPress/cron/cronWakeNotify";
 import { isCdnPurgeOn } from "./cdnPurgeConfig";
+import { CDN_PURGE_JOB_KEY } from "./purgeJob";
 import { PAGE_TAG, PURGE_EVERYTHING, encodeCdnTag, pathPurgeTag } from "./cacheTags";
 import {
   deleteAllRouteCdnTags,
@@ -30,12 +34,21 @@ export async function recordRouteTags(path: string, tags: string[], hadStoredTag
 
 // Queues a purge that the purge job sends after the delay. Does nothing while the CDN purge is off.
 export async function requestCdnTagPurge(tag: string): Promise<void> {
-  if (isCdnPurgeOn()) await addCdnPurgeAction(tag);
+  if (isCdnPurgeOn()) await queueCdnPurge(tag);
 }
 
 // Queues a purge of the whole Cloudflare cache: pages, addon files, build files and images.
 export async function requestCdnPurgeEverything(): Promise<void> {
-  if (isCdnPurgeOn()) await addCdnPurgeAction(PURGE_EVERYTHING);
+  if (isCdnPurgeOn()) await queueCdnPurge(PURGE_EVERYTHING);
+}
+
+// The event is saved with the action, so the other instances cannot miss an action that is queued.
+async function queueCdnPurge(action: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    await addCdnPurgeAction(action, tx);
+    await recordCronWake(tx, CDN_PURGE_JOB_KEY);
+  });
+  wakeCronJob(CDN_PURGE_JOB_KEY);
 }
 
 // Returns the deleted paths.

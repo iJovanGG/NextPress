@@ -4,6 +4,7 @@ import {
   findExpiredFileUploads,
   findMarkedFileUploads,
   findStrandedFileUploads,
+  hasFileUploadWork,
   settleFileUpload,
   type FileUpload,
 } from "NextPress/db/queries/fileUploads";
@@ -16,11 +17,17 @@ import { recordUploadConfirmation } from "NextPress/uploads/uploadConfirmationNo
 import { removeMarkedUploads } from "NextPress/uploads/removeMarkedUpload";
 import { nextpressRegistries } from "NextPress/registries/nextpressRegistries";
 import { CORE_KEY } from "NextPress/addons/types";
+import { countEmptyRun, resetEmptyRuns } from "NextPress/cron/cronJobStates";
+import type { CronRunContext } from "NextPress/cron/types";
+import { UPLOAD_SWEEP_KEY } from "./uploadSweepWake";
 
 // The backstop for uploads nothing ever reported on -- including anything that
 // reached the dead letter queue, which is why nothing drains that.
 
-export const UPLOAD_SWEEP_KEY = "core:upload-sweep";
+
+// About 4 minutes at the default schedule. Any upload that waits keeps the job alive, so it needs no
+// more than the two runs that a wake during a run can add.
+const IDLE_RUNS_BEFORE_STOP = 2;
 
 // Derived so the two cannot drift.
 const SWEEP_MINUTES = Math.max(1, Math.round(UPLOAD_EXPIRY_SECONDS / 60));
@@ -64,9 +71,10 @@ async function failStranded(upload: FileUpload): Promise<boolean> {
   return failed;
 }
 
-async function sweepPendingUploads(): Promise<void> {
+// Each pass returns how many uploads it found.
+async function sweepPendingUploads(): Promise<number> {
   const stranded = await findStrandedFileUploads(cutoff(), BATCH);
-  if (stranded.length === 0) return;
+  if (stranded.length === 0) return 0;
 
   console.log(`[nextpress] upload sweep: ${stranded.length} stranded upload(s)`);
 
@@ -81,15 +89,16 @@ async function sweepPendingUploads(): Promise<void> {
       console.error(`[nextpress] upload sweep: ${upload.id} threw`, cause);
     }
   }
+  return stranded.length;
 }
 
 // How long a commit transaction may run past the deadline it started before.
 export const COMMIT_GRACE_SECONDS = 60;
 
 // No browser waits on these, so no event is written.
-async function sweepExpiredUploads(): Promise<void> {
+async function sweepExpiredUploads(): Promise<number> {
   const expired = await findExpiredFileUploads(COMMIT_GRACE_SECONDS, BATCH);
-  if (expired.length === 0) return;
+  if (expired.length === 0) return 0;
 
   console.log(`[nextpress] upload sweep: ${expired.length} expired upload(s)`);
 
@@ -101,26 +110,38 @@ async function sweepExpiredUploads(): Promise<void> {
       console.error(`[nextpress] upload sweep: ${upload.id} threw`, cause);
     }
   }
+  return expired.length;
 }
 
 // Larger than BATCH: a form delete can mark thousands of uploads at once.
 const MARKED_BATCH = 100;
 
 // Uploads of deleted submissions. No browser waits on these, so no event is written.
-async function sweepMarkedUploads(): Promise<void> {
+async function sweepMarkedUploads(): Promise<number> {
   const marked = await findMarkedFileUploads(MARKED_BATCH);
   await removeMarkedUploads(marked);
+  return marked.length;
 }
 
-export async function sweepStrandedUploads(): Promise<void> {
-  await sweepPendingUploads();
-  await sweepExpiredUploads();
-  await sweepMarkedUploads();
+// True when any pass found an upload.
+export async function sweepStrandedUploads(): Promise<boolean> {
+  const stranded = await sweepPendingUploads();
+  const expired = await sweepExpiredUploads();
+  const marked = await sweepMarkedUploads();
+  return stranded + expired + marked > 0;
+}
+
+// A run that swept nothing is empty only if no upload waits, because an upload that waits has no wake to come.
+export async function runUploadSweepJob(context: CronRunContext): Promise<void> {
+  if (await sweepStrandedUploads()) return resetEmptyRuns(UPLOAD_SWEEP_KEY);
+  if (await hasFileUploadWork()) return resetEmptyRuns(UPLOAD_SWEEP_KEY);
+
+  countEmptyRun(UPLOAD_SWEEP_KEY, IDLE_RUNS_BEFORE_STOP, context.task);
 }
 
 export function registerUploadSweep(): void {
   nextpressRegistries.cron.add(CORE_KEY, UPLOAD_SWEEP_KEY, {
     schedule: schedule(),
-    run: sweepStrandedUploads,
+    run: runUploadSweepJob,
   });
 }

@@ -5,7 +5,10 @@ vi.mock("NextPress/db/client", async () => ({
   db: (await import("./client")).testDb,
 }));
 
-const { runCdnPurge } = await import("NextPress/cdn/purgeJob");
+const { runCdnPurge, runCdnPurgeJob, registerCdnPurgeJob, CDN_PURGE_JOB_KEY } = await import("NextPress/cdn/purgeJob");
+const { requestCdnTagPurge, requestCdnPurgeEverything } = await import("NextPress/cdn/cdnTags");
+const { cronJobStates } = await import("NextPress/cron/cronJobStates");
+const { nextpressRegistries } = await import("NextPress/registries/nextpressRegistries");
 const { purgeIntervalSeconds, purgeSchedule } = await import("NextPress/cdn/cdnPurgeConfig");
 const { CDN_PURGE_LOCK } = await import("NextPress/db/queries/cdnPurgeActions");
 const { cdnPurgeActions } = await import("NextPress/db/schema/cdnPurgeActions");
@@ -32,6 +35,8 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  nextpressRegistries.cron.remove(CDN_PURGE_JOB_KEY);
+  cronJobStates.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -219,4 +224,112 @@ test("the schedule runs every interval, with a seconds field", () => {
   expect(purgeSchedule(5)).toBe("*/12 * * * * *");
   expect(purgeSchedule(1)).toBe("0 * * * * *");
   expect(purgeSchedule(100)).toBe("* * * * * *");
+});
+
+// The registry hands a job its own task. A spy stands in for it.
+function runContext() {
+  const stop = vi.fn();
+  return { context: { task: { stop } } as unknown as Parameters<typeof runCdnPurgeJob>[0], stop };
+}
+
+test("the job stops after ten runs that sent no request", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const { context, stop } = runContext();
+
+  for (let run = 0; run < 9; run++) await runCdnPurgeJob(context);
+  expect(stop).not.toHaveBeenCalled();
+
+  await runCdnPurgeJob(context);
+  expect(stop).toHaveBeenCalledTimes(1);
+});
+
+test("a run that sends a request starts the count again", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const { context, stop } = runContext();
+
+  for (let run = 0; run < 9; run++) await runCdnPurgeJob(context);
+  await queue("layout:blog");
+  await runCdnPurgeJob(context);
+  for (let run = 0; run < 9; run++) await runCdnPurgeJob(context);
+
+  expect(stop).not.toHaveBeenCalled();
+});
+
+// Failed actions stay queued, so the job must stay alive to retry them.
+test("a request that Cloudflare refuses does not count as an empty run", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const { context, stop } = runContext();
+  await queue("layout:blog");
+  cloudflareAnswers(429, { success: false, errors: [] });
+
+  for (let run = 0; run < 12; run++) await runCdnPurgeJob(context);
+
+  expect(stop).not.toHaveBeenCalled();
+});
+
+// An action that waits for its delay is work. The job must still run when the delay passes.
+test("a long purge delay makes the job wait longer before it stops", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  process.env.CDN_PURGE_DELAY_SECONDS = "600";
+  const { context, stop } = runContext();
+
+  for (let run = 0; run < 51; run++) await runCdnPurgeJob(context);
+  expect(stop).not.toHaveBeenCalled();
+
+  await runCdnPurgeJob(context);
+  expect(stop).toHaveBeenCalledTimes(1);
+});
+
+// A run inside the interval did not read the queue, so it cannot say that the queue is empty.
+test("a run inside the interval of the last request is not an empty run", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const { context, stop } = runContext();
+  await queue("layout:blog");
+  await runCdnPurgeJob(context);
+
+  for (let run = 0; run < 12; run++) await runCdnPurgeJob(context);
+
+  expect(stop).not.toHaveBeenCalled();
+});
+
+test("a run that does not get the lock is not an empty run", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const { context, stop } = runContext();
+  let release = () => {};
+  const holding = new Promise<void>((resolve) => (release = resolve));
+  const locked = new Promise<void>((resolveLocked) => {
+    void rawTestSql.begin(async (holder) => {
+      await holder`select pg_advisory_xact_lock(hashtext(${CDN_PURGE_LOCK}))`;
+      resolveLocked();
+      await holding;
+    });
+  });
+  await locked;
+
+  for (let run = 0; run < 12; run++) await runCdnPurgeJob(context);
+  release();
+
+  expect(stop).not.toHaveBeenCalled();
+});
+
+test("a purge request starts a stopped job", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  registerCdnPurgeJob();
+  const task = nextpressRegistries.cron.find(CDN_PURGE_JOB_KEY)!.runningCronJob;
+  task.stop();
+
+  await requestCdnTagPurge("layout:blog");
+
+  expect(task.getStatus()).not.toBe("stopped");
+});
+
+test("a purge of everything starts a stopped job", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  registerCdnPurgeJob();
+  const task = nextpressRegistries.cron.find(CDN_PURGE_JOB_KEY)!.runningCronJob;
+  task.stop();
+
+  await requestCdnPurgeEverything();
+
+  expect(task.getStatus()).not.toBe("stopped");
 });
