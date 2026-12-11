@@ -19,6 +19,12 @@ vi.mock("next/server", () => ({
   after: (callback: () => Promise<void> | void) => afterCallbacks.push(callback),
 }));
 
+// The proxy sets this request header when the path has stored tags at the start of the request.
+let taggedFlag = false;
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(taggedFlag ? { "x-nextpress-cdn-tagged": "1" } : {}),
+}));
+
 let signedIn = false;
 vi.mock("NextPress/request-store/requestUser", () => ({
   currentRequestUser: async () => (signedIn ? { userId: AUTHOR, role: "admin", caps: new Set() } : undefined),
@@ -26,8 +32,9 @@ vi.mock("NextPress/request-store/requestUser", () => ({
 vi.mock("NextPress/authentication/currentUser", () => ({
   currentUser: async () => ({ userId: AUTHOR, userRole: "admin" }),
 }));
+let canManageOptions = true;
 vi.mock("NextPress/guards/sectionGuards", () => ({
-  canCurrentUserManageOptions: async () => true,
+  canCurrentUserManageOptions: async () => canManageOptions,
   canCurrentUserManageTemplates: async () => true,
   canCurrentUserManageMenus: async () => true,
   canCurrentUserManagePlugins: async () => true,
@@ -93,7 +100,9 @@ const { addTaxonomyRoute } = await import("NextPress/db/queries/routes");
 const { createTerm } = await import("NextPress/db/queries/terms");
 const { routeCdnTags } = await import("NextPress/db/schema/routeCdnTags");
 const { getPagesByPageType, getPagesForTerm, getPagesForTaxonomy } = await import("NextPress/db/queries/pageLookup");
-const { addCdnTag } = await import("NextPress/cdn/cdnTags");
+const { addCdnTag, purgeCdnTag } = await import("NextPress/cdn/cdnTags");
+const { cdnPurgeActions } = await import("NextPress/db/schema/cdnPurgeActions");
+const { purgeCdnEverything } = await import("../app/cpanel/(panel)/options/cdn/actions");
 const { runWithRequest } = await import("NextPress/request-store/requestStore");
 
 beforeAll(() => {
@@ -134,7 +143,12 @@ beforeEach(async () => {
   await seedUser(AUTHOR);
   await addTaxonomyRoute("category", "category", "Categories");
   signedIn = false;
+  taggedFlag = false;
+  canManageOptions = true;
   afterCallbacks.length = 0;
+  process.env.CDN_CACHE = "1";
+  process.env.CLOUDFLARE_CACHE_PURGE_TOKEN = "token";
+  process.env.CLOUDFLARE_ZONE_ID = "zone";
 });
 
 afterAll(closeTestDb);
@@ -146,13 +160,15 @@ async function publishedPage(title: string, slug: string) {
 }
 
 // Renders the catch-all route for a path as far as React would, then ends the response.
-async function renderPath(path: string): Promise<void> {
+// `beforeResponseEnds` runs after the page is rendered and before the response ends: a change then.
+async function renderPath(path: string, beforeResponseEnds?: () => Promise<void>): Promise<void> {
   const slug = path.split("/").filter(Boolean);
   let element: any = await CmsPage({
     params: Promise.resolve({ slug }),
     searchParams: Promise.resolve({}),
   });
   while (typeof element?.type === "function") element = await element.type(element.props);
+  await beforeResponseEnds?.();
   await Promise.all(afterCallbacks.splice(0).map((callback) => callback()));
 }
 
@@ -164,6 +180,17 @@ async function tagsAt(path: string): Promise<string[] | undefined> {
 async function savedPaths(): Promise<string[]> {
   const rows = await testDb.select().from(routeCdnTags);
   return rows.map((row) => row.urlPath).sort();
+}
+
+async function queuedPurges(): Promise<string[]> {
+  const found = await testDb.select({ action: cdnPurgeActions.action }).from(cdnPurgeActions);
+  return found.map((row) => row.action).sort();
+}
+
+// The tags that purge a url: a page save also queues the page list tags.
+async function queuedUrlPurges(): Promise<string[]> {
+  const queued = await queuedPurges();
+  return queued.filter((action) => action.startsWith("path:") || action === "homepage");
 }
 
 async function seedRow(urlPath: string, tags: string[] = ["pageType:page"]) {
@@ -185,6 +212,55 @@ test("a second render replaces the tags of the path", async () => {
   await renderPath("/about");
 
   expect(await tagsAt("/about")).toEqual(["layout:page", "pageType:page"]);
+});
+
+test("with the tagged flag, a render replaces the stored tags and queues nothing", async () => {
+  await publishedPage("About", "about");
+  await seedRow("/about", ["old:tag"]);
+  await testDb.delete(cdnPurgeActions);
+  taggedFlag = true;
+
+  await renderPath("/about");
+
+  expect(await tagsAt("/about")).toEqual(["layout:page", "pageType:page"]);
+  expect(await queuedPurges()).toEqual([]);
+});
+
+test("with the tagged flag, stored tags deleted during the render are not written again and the path is queued", async () => {
+  await publishedPage("About", "about");
+  await seedRow("/about", ["old:tag"]);
+  await testDb.delete(cdnPurgeActions);
+  taggedFlag = true;
+
+  await renderPath("/about", () => testDb.delete(routeCdnTags).then(() => {}));
+
+  expect(await savedPaths()).toEqual([]);
+  expect(await queuedPurges()).toEqual(["path:/about"]);
+});
+
+test("with the tagged flag, stored tags of the home page deleted during the render queue homepage", async () => {
+  const welcome = await publishedPage("Welcome", "welcome");
+  await pageContentTransaction((tx) => setSpecialType(welcome.id, "home", tx));
+  await seedRow("/", ["old:tag"]);
+  await testDb.delete(cdnPurgeActions);
+  taggedFlag = true;
+
+  let element: any = await renderSpecialPage("home", {});
+  while (typeof element?.type === "function") element = await element.type(element.props);
+  await testDb.delete(routeCdnTags);
+  await Promise.all(afterCallbacks.splice(0).map((callback) => callback()));
+
+  expect(await queuedPurges()).toEqual(["homepage"]);
+});
+
+test("without the tagged flag, a render writes its tags and queues nothing", async () => {
+  await publishedPage("About", "about");
+  await testDb.delete(cdnPurgeActions);
+
+  await renderPath("/about");
+
+  expect(await tagsAt("/about")).toEqual(["layout:page", "pageType:page"]);
+  expect(await queuedPurges()).toEqual([]);
 });
 
 test("a draft page is a 404 and records nothing", async () => {
@@ -233,6 +309,14 @@ test("addCdnTag stores a repeated tag once and does nothing outside a render", a
   expect([...cdnTags]).toEqual(["menu:main"]);
 });
 
+test("addCdnTag rejects the reserved name path, in a render or outside one", () => {
+  const context = { requestId: "r", data: {}, cdnTags: new Set<string>() };
+
+  expect(() => addCdnTag("path", "/blog")).toThrow();
+  runWithRequest(context, () => expect(() => addCdnTag("path", "/blog")).toThrow());
+  expect(context.cdnTags.size).toBe(0);
+});
+
 test("a content save deletes the row of the page and keeps other rows", async () => {
   const about = await publishedPage("About", "about");
   await seedRow("/about");
@@ -263,6 +347,43 @@ test("a slug change deletes the rows of the old and the new url", async () => {
   await savePage({ id: about.id, content: [], title: "About", slug: "about-us", status: "published" });
 
   expect(await savedPaths()).toEqual(["/contact"]);
+});
+
+test("a page save queues the path tag of its url", async () => {
+  await publishedPage("About", "about");
+
+  expect(await queuedUrlPurges()).toEqual(["path:/about"]);
+});
+
+test("a slug change queues the path tags of the old and the new url", async () => {
+  const about = await publishedPage("About", "about");
+  await testDb.delete(cdnPurgeActions);
+
+  await savePage({ id: about.id, content: [], title: "About", slug: "about-us", status: "published" });
+
+  expect(await queuedUrlPurges()).toEqual(["path:/about", "path:/about-us"]);
+});
+
+test("trashing a published page queues its path tag", async () => {
+  const about = await publishedPage("About", "about");
+  await testDb.delete(cdnPurgeActions);
+
+  await trashPages([about.id]);
+
+  expect(await queuedUrlPurges()).toEqual(["path:/about"]);
+});
+
+test("a special page assignment queues homepage for the home page", async () => {
+  const welcome = await publishedPage("Welcome", "welcome");
+  const about = await publishedPage("About", "about");
+  await pageContentTransaction((tx) => setSpecialType(welcome.id, "home", tx));
+  await testDb.delete(cdnPurgeActions);
+
+  const form = new FormData();
+  form.set("home", String(about.id));
+  await saveSpecialPages({}, form);
+
+  expect(await queuedUrlPurges()).toEqual(["homepage", "path:/about", "path:/welcome"]);
 });
 
 test("trashing a published page deletes its row", async () => {
@@ -342,6 +463,32 @@ test("a core archive layout save deletes the rows that the core archive layout r
   await saveArchiveLayout({ pageType: CORE_ARCHIVE, content: tree("core:container"), styleSettings: {} });
 
   expect(await savedPaths()).toEqual(["/tag/x"]);
+});
+
+test("a layout save queues a purge of its layout tag and its page type tag", async () => {
+  await saveLayout({ pageType: "page", content: tree("core:container"), styleSettings: {} });
+
+  expect(await queuedPurges()).toEqual(["layout:page", "pageType:page"]);
+});
+
+test("a menu change queues a purge of its menu tag", async () => {
+  await createMenu("footer");
+
+  expect(await queuedPurges()).toEqual(["menu:footer"]);
+});
+
+test("a purged tag value is URL-encoded in the queued action", async () => {
+  await purgeCdnTag("menu", "main menu");
+
+  expect(await queuedPurges()).toEqual(["menu:main%20menu"]);
+});
+
+test("nothing is queued while the CDN purge is off", async () => {
+  delete process.env.CLOUDFLARE_ZONE_ID;
+
+  await createMenu("footer");
+
+  expect(await queuedPurges()).toEqual([]);
 });
 
 test("a page template save deletes nothing", async () => {
@@ -535,6 +682,48 @@ test.each([
   ["SEO options", () => saveSeoOptions({}, new FormData())],
 ])("a save of the %s clears every row", async (_name, action) => {
   await expectEmptyAfter(action);
+});
+
+test.each([
+  ["theme variables", () => saveThemeVariables({}, new FormData())],
+  ["site options", () => saveBasicOptions({}, new FormData())],
+  ["SEO options", () => saveSeoOptions({}, new FormData())],
+])("a save of the %s queues the page tag", async (_name, action) => {
+  await action();
+
+  expect(await queuedPurges()).toEqual(["page"]);
+});
+
+test("purge everything empties the table and queues purge_everything", async () => {
+  await seedRow("/a");
+  await seedRow("/b");
+
+  const result = await purgeCdnEverything();
+
+  expect(result).toEqual({ queuedWithinSeconds: 22 });
+  expect(await savedPaths()).toEqual([]);
+  expect(await queuedPurges()).toEqual(["purge_everything"]);
+});
+
+test("purge everything refuses a user who cannot manage options", async () => {
+  await seedRow("/a");
+  canManageOptions = false;
+
+  expect(await purgeCdnEverything()).toEqual({ error: "Not allowed." });
+
+  expect(await savedPaths()).toEqual(["/a"]);
+  expect(await queuedPurges()).toEqual([]);
+});
+
+test("purge everything refuses while the CDN purge is off", async () => {
+  await seedRow("/a");
+  delete process.env.CLOUDFLARE_CACHE_PURGE_TOKEN;
+
+  const result = await purgeCdnEverything();
+
+  expect(result).toEqual({ error: expect.stringContaining("CLOUDFLARE_CACHE_PURGE_TOKEN") });
+  expect(await savedPaths()).toEqual(["/a"]);
+  expect(await queuedPurges()).toEqual([]);
 });
 
 test("a special page on a static route records its tags for that route", async () => {

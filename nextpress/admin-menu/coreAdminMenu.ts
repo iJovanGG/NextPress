@@ -133,6 +133,13 @@ const CORE_SUB_PAGES: AdminMenuSubPageDecl[] = [
     capability: CoreCapabilities.ManageOptions,
   },
   {
+    parentKey: "options",
+    label: "CDN",
+    href: "/cpanel/options/cdn",
+    order: 50,
+    capability: CoreCapabilities.ManageOptions,
+  },
+  {
     parentKey: "themes",
     label: "All themes",
     href: "/cpanel/themes",

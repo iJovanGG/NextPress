@@ -161,9 +161,19 @@ export function purgeCdnTag(name: string, value: string): Promise<string[]> {
   return nextpressMethod("purgeCdnTag")(name, value);
 }
 
+// Queues a purge of one Cloudflare tag, `name:value` with the value URL-encoded. Does nothing while the CDN purge is off.
+export function requestCdnTagPurge(tag: string): Promise<void> {
+  return nextpressMethod("requestCdnTagPurge")(tag);
+}
+
+// Queues a purge of the whole Cloudflare cache, including files and images. Prefer `cdnPurgeAllPages`, which keeps those cached.
+export function requestCdnPurgeEverything(): Promise<void> {
+  return nextpressMethod("requestCdnPurgeEverything")();
+}
+
 // For a change that no tag describes. Removes every cached page.
-export function cdnPurgeAll(): Promise<void> {
-  return nextpressMethod("cdnPurgeAll")();
+export function cdnPurgeAllPages(): Promise<void> {
+  return nextpressMethod("cdnPurgeAllPages")();
 }
 
 export function deleteSiteOption(key: SiteOptionKeyInput): Promise<void> {

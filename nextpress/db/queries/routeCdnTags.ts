@@ -11,13 +11,24 @@ export async function saveRouteCdnTags(urlPath: string, tags: string[]): Promise
     .onConflictDoUpdate({ target: routeCdnTags.urlPath, set: { tags } });
 }
 
-export async function hasRouteCdnTags(urlPath: string): Promise<boolean> {
+// Changes the tags of an existing row only. False when the path has no row.
+export async function updateRouteCdnTags(urlPath: string, tags: string[]): Promise<boolean> {
+  const updated = await db
+    .update(routeCdnTags)
+    .set({ tags })
+    .where(sql`${routeCdnTags.urlPath} = ${urlPath}`)
+    .returning({ urlPath: routeCdnTags.urlPath });
+  return updated.length > 0;
+}
+
+// Undefined when the path has no row.
+export async function getRouteCdnTags(urlPath: string): Promise<string[] | undefined> {
   const found = await db
-    .select({ urlPath: routeCdnTags.urlPath })
+    .select({ tags: routeCdnTags.tags })
     .from(routeCdnTags)
     .where(sql`${routeCdnTags.urlPath} = ${urlPath}`)
     .limit(1);
-  return found.length > 0;
+  return found[0]?.tags;
 }
 
 // The path and every path below it: the pages and terms under a term's url.

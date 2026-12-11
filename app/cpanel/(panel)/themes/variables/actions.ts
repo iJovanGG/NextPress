@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cdnPurgeAll } from "NextPress/cdn/cdnTags";
+import { cdnPurgeAllPages } from "NextPress/cdn/cdnTags";
 import { canCurrentUserManageOptions } from "NextPress/guards/sectionGuards";
 import type { SaveOptionsState } from "NextPress/cpanel-components/options/types";
 import { getSiteOption } from "NextPress/site-options/siteOptionsCache";
@@ -29,6 +29,6 @@ export async function saveThemeVariables(
 
   revalidatePath("/", "layout");
   revalidatePath("/cpanel/themes/variables");
-  await cdnPurgeAll();
+  await cdnPurgeAllPages();
   return { message: "Saved." };
 }

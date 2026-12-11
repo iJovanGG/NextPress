@@ -121,6 +121,8 @@ In the repository on GitHub, open **Settings**, then **Secrets and variables**, 
 |---|---|
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | The site cannot send mail. |
 | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` and the other `AI_*` secrets | The page builder shows no assistant. |
+| `CDN_CACHE` (set it to `1`), `CLOUDFLARE_CACHE_PURGE_TOKEN`, `CLOUDFLARE_ZONE_ID` | Cloudflare does not cache the pages, or a changed page stays old for up to 24 hours. The token is an API token with only the **Cache Purge** permission on the zone. The zone id is on the overview page of the zone. |
+| `CDN_CACHE_HOURS`, `CDN_PURGE_DELAY_SECONDS`, `CDN_PURGE_REQUESTS_PER_MINUTE`, `CDN_PURGE_TAGS_PER_REQUEST` | The defaults are 24, 10, 5 and 100. |
 
 [.env.example](../../.env.example) explains each variable.
 

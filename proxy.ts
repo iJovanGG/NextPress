@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
-import { hasRouteCdnTags } from "NextPress/db/queries/routeCdnTags";
+import { getRouteCdnTags } from "NextPress/db/queries/routeCdnTags";
+import { CDN_TAGGED_HEADER, cacheTagsFor } from "NextPress/cdn/cacheTags";
+import { cdnCacheSeconds } from "NextPress/cdn/cdnPurgeConfig";
 
 // `proxy.ts`, not `middleware.ts`: Next 16 renamed the convention.
-
-const CDN_MAX_AGE_SECONDS = 86400;
 
 function isCpanel(pathname: string): boolean {
   return pathname === "/cpanel" || pathname.startsWith("/cpanel/");
@@ -25,17 +25,30 @@ function guardCpanel(request: NextRequest): NextResponse {
 // Cloudflare caches the page only when its tags are recorded, so a purge can always find it.
 // Reads the table itself: the proxy shares no module state with the app.
 async function allowCdnCache(request: NextRequest): Promise<NextResponse> {
-  const response = NextResponse.next();
-  if (process.env.CDN_CACHE !== "1" || getSessionCookie(request)) return response;
+  // The header comes from this proxy only, so a visitor's copy of it is always dropped.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete(CDN_TAGGED_HEADER);
+  const plain = () => NextResponse.next({ request: { headers: requestHeaders } });
 
+  if (process.env.CDN_CACHE !== "1" || getSessionCookie(request)) return plain();
+
+  const path = request.nextUrl.pathname;
+  let storedTags: string[] | undefined;
   try {
-    if (!(await hasRouteCdnTags(request.nextUrl.pathname))) return response;
+    storedTags = await getRouteCdnTags(path);
   } catch {
-    return response;
+    return plain();
   }
+  if (storedTags === undefined) return plain();
+
+  // The render tells tags that a change deleted meanwhile from tags that never existed.
+  requestHeaders.set(CDN_TAGGED_HEADER, "1");
+  const response = plain();
 
   // Not Cache-Control: Next sets no-store on a dynamic page, and browsers ignore this header.
-  response.headers.set("Cloudflare-CDN-Cache-Control", `max-age=${CDN_MAX_AGE_SECONDS}`);
+  response.headers.set("Cloudflare-CDN-Cache-Control", `max-age=${cdnCacheSeconds()}`);
+  // Cloudflare removes this header before the response reaches the visitor.
+  response.headers.set("Cache-Tag", cacheTagsFor(path, storedTags).join(","));
   return response;
 }
 

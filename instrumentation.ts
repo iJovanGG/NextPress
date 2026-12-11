@@ -44,4 +44,7 @@ export async function register() {
 
   const { registerOutboxCleanup } = await import("NextPress/sync/outboxCleanup");
   registerOutboxCleanup();
+
+  const { registerCdnPurgeJob } = await import("NextPress/cdn/purgeJob");
+  registerCdnPurgeJob();
 }
