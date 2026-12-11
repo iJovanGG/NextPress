@@ -4,7 +4,8 @@ vi.mock("NextPress/db/client", () => ({ db: {} }));
 
 const cronAddMock = vi.fn();
 
-const { sweepStrandedUploads, registerUploadSweep, UPLOAD_SWEEP_KEY } = await import("NextPress/uploads/uploadSweep");
+const { runUploadSweepJob, registerUploadSweep } = await import("NextPress/uploads/uploadSweep");
+const { UPLOAD_SWEEP_KEY } = await import("NextPress/uploads/uploadSweepWake");
 const { nextpressRegistries } = await import("NextPress/registries/nextpressRegistries");
 const { CORE_KEY } = await import("NextPress/addons/types");
 const { UPLOAD_EXPIRY_SECONDS } = await import("NextPress/media/uploadFlags");
@@ -28,10 +29,10 @@ describe("registration", () => {
     );
   });
 
-  test("runs the sweep", () => {
+  test("runs the sweep job", () => {
     registerUploadSweep();
 
     const declaration = cronAddMock.mock.calls[0][2] as { run: unknown };
-    expect(declaration.run).toBe(sweepStrandedUploads);
+    expect(declaration.run).toBe(runUploadSweepJob);
   });
 });

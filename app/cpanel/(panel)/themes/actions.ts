@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cdnPurgeAll } from "NextPress/cdn/cdnTags";
+import { cdnPurgeAllPages } from "NextPress/cdn/cdnTags";
 import { canCurrentUserManageOptions } from "NextPress/guards/sectionGuards";
 import { activateTheme, reloadTheme } from "NextPress/addons/managers/addonManager";
 import { deleteTheme as deleteInstalledTheme } from "NextPress/addons/managers/deleteManager";
@@ -22,7 +22,7 @@ export async function activate(name: string): Promise<ActivationResult> {
   const result = await activateTheme(name);
   await logAddonAction("activate", "theme", result.name, result.error);
   revalidatePath("/", "layout");
-  await cdnPurgeAll();
+  await cdnPurgeAllPages();
   return result;
 }
 
@@ -41,7 +41,7 @@ export async function deleteTheme(name: string): Promise<ActivationResult> {
   const result = await deleteInstalledTheme(name);
   await logAddonAction("delete", "theme", result.name, result.error);
   revalidatePath("/", "layout");
-  await cdnPurgeAll();
+  await cdnPurgeAllPages();
   return result;
 }
 
@@ -51,6 +51,6 @@ export async function reload(name: string): Promise<ActivationResult> {
   const result = await reloadTheme(name);
   await logAddonAction("reload", "theme", result.name, result.error);
   revalidatePath("/", "layout");
-  await cdnPurgeAll();
+  await cdnPurgeAllPages();
   return result;
 }

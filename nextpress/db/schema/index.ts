@@ -3,6 +3,7 @@
 // tables get re-exported here.
 export * from "./addons";
 export * from "./auth";
+export * from "./cdnPurgeActions";
 export * from "./fileUploads";
 export * from "./forms";
 export * from "./formSubmissions";
@@ -16,5 +17,6 @@ export * from "./pages";
 export * from "./routeCdnTags";
 export * from "./routes";
 export * from "./siteOptions";
+export * from "./systemState";
 export * from "./templates";
 export * from "./terms";

@@ -17,8 +17,9 @@ import { getSiteOption } from "NextPress/site-options/siteOptionsCache";
 import { SiteOptionKeys } from "NextPress/site-options/siteOptionKeys";
 import EntranceObserver from "NextPress/page-builder/EntranceObserver";
 import ParallaxObserver from "NextPress/page-builder/ParallaxObserver";
-import { cdnTag } from "NextPress/cdn/cdnTags";
-import { saveRouteCdnTags } from "NextPress/db/queries/routeCdnTags";
+import { headers } from "next/headers";
+import { cdnTag, recordRouteTags } from "NextPress/cdn/cdnTags";
+import { CDN_TAGGED_HEADER } from "NextPress/cdn/cacheTags";
 
 // What a render needs on top of the composed tree.
 export interface PageToRender {
@@ -62,6 +63,8 @@ export default async function RenderedPage({
   searchParams: Record<string, string | string[] | undefined>;
 }) {
   const renderer = new PageRenderer();
+  // Read before the render: it tells whether the path had stored tags when the request began.
+  const hadStoredTags = (await headers()).get(CDN_TAGGED_HEADER) === "1";
   const composed = await page.compose();
   const query = cleanSearchParams(searchParams);
 
@@ -102,7 +105,7 @@ export default async function RenderedPage({
 
   // A signed-in render can differ from the anonymous one, so it records nothing.
   // The callback runs after the response, so it sees the tags of the whole render.
-  if (context.user === undefined) after(() => saveRouteCdnTags(path, [...context.cdnTags]));
+  if (context.user === undefined) after(() => recordRouteTags(path, [...context.cdnTags], hadStoredTags));
 
   return (
     <div className="flex flex-1 flex-col">

@@ -101,6 +101,13 @@ jobs:
           AI_IMAGE_SIZES: ${{ secrets.AI_IMAGE_SIZES }}
           TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          CDN_CACHE: ${{ secrets.CDN_CACHE }}
+          CLOUDFLARE_CACHE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_CACHE_PURGE_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          CDN_CACHE_HOURS: ${{ secrets.CDN_CACHE_HOURS }}
+          CDN_PURGE_DELAY_SECONDS: ${{ secrets.CDN_PURGE_DELAY_SECONDS }}
+          CDN_PURGE_REQUESTS_PER_MINUTE: ${{ secrets.CDN_PURGE_REQUESTS_PER_MINUTE }}
+          CDN_PURGE_TAGS_PER_REQUEST: ${{ secrets.CDN_PURGE_TAGS_PER_REQUEST }}
           # Caddy writes this header; the default would trust a cf-connecting-ip that the visitor sends.
           CLIENT_IP_HEADER: x-forwarded-for
         run: |
@@ -113,7 +120,10 @@ jobs:
             SMTP_USER SMTP_PASSWORD AI_BASE_URL AI_MODEL AI_API_KEY \
             AI_REASONING_EFFORT AI_MODELS AI_REASONING_EFFORTS \
             AI_IMAGE_BASE_URL AI_IMAGE_MODEL AI_IMAGE_SIZES \
-            TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY CLIENT_IP_HEADER; do
+            TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY \
+            CDN_CACHE CLOUDFLARE_CACHE_PURGE_TOKEN CLOUDFLARE_ZONE_ID \
+            CDN_CACHE_HOURS CDN_PURGE_DELAY_SECONDS CDN_PURGE_REQUESTS_PER_MINUTE CDN_PURGE_TAGS_PER_REQUEST \
+            CLIENT_IP_HEADER; do
             value="${!name}"
             if [ -z "$value" ]; then continue; fi
             # Single quotes keep "#" and spaces literal, so a quote inside cannot be written.

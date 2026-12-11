@@ -1,6 +1,6 @@
 import cron from "node-cron";
 import { AddonKeyedMap } from "NextPress/registries/AddonKeyedMap";
-import type { CronJobDeclaration, RegisteredCronJob } from "./types";
+import type { CronJobDeclaration, CronRunContext, RegisteredCronJob } from "./types";
 
 // Every scheduled job in one map keyed by name, holding the running task beside
 // its owner so an addon can be unloaded without stopping anyone else's.
@@ -11,9 +11,9 @@ import type { CronJobDeclaration, RegisteredCronJob } from "./types";
 
 // A job that throws must not take the process with it. node-cron does not catch
 // for us, and an unhandled rejection in a timer has no request to fail.
-async function guard(key: string, run: CronJobDeclaration["run"]): Promise<void> {
+async function guard(key: string, run: CronJobDeclaration["run"], context: CronRunContext): Promise<void> {
   try {
-    await run();
+    await run(context);
   } catch (cause) {
     console.error(`[nextpress] cron job "${key}" threw`, cause);
   }
@@ -33,8 +33,8 @@ export class CronRegistry {
     // with nothing in the registry pointing at it.
     this.remove(key);
 
-    const runningCronJob = cron.schedule(declaration.schedule, () =>
-      guard(key, declaration.run)
+    const runningCronJob = cron.schedule(declaration.schedule, (context) =>
+      guard(key, declaration.run, { ...context, task: runningCronJob })
     );
 
     this.jobs.set(owner, key, { ...declaration, key, owner, runningCronJob });
@@ -46,6 +46,15 @@ export class CronRegistry {
 
   values(): RegisteredCronJob[] {
     return this.jobs.values();
+  }
+
+  // True when the task was stopped and is running again. A running task is left alone.
+  start(key: string): boolean {
+    const held = this.jobs.get(key);
+    if (!held || held.runningCronJob.getStatus() !== "stopped") return false;
+
+    held.runningCronJob.start();
+    return true;
   }
 
   remove(key: string): void {

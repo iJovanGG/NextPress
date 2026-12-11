@@ -49,6 +49,7 @@ import {
   resyncSiteOptions,
 } from "NextPress/site-options/siteOptionsNotify";
 import { FORM_INVALIDATE_CHANNEL, applyFormInvalidationPayload, resyncForms } from "NextPress/forms/server/formChanges";
+import { CRON_WAKE_CHANNEL, applyCronWakePayload, resyncCronJobs } from "NextPress/cron/cronWakeNotify";
 import { PAGE_CONTENT_INVALIDATE_CHANNEL } from "NextPress/page-content/pageContentNotify";
 import { purgePageContent } from "NextPress/page-content/pageContentCache";
 
@@ -109,6 +110,10 @@ const CHANNELS: Record<string, Channel> = {
   [SESSION_INVALIDATE_CHANNEL]: {
     apply: applySessionInvalidationPayload,
     resync: resyncSessions,
+  },
+  [CRON_WAKE_CHANNEL]: {
+    apply: applyCronWakePayload,
+    resync: resyncCronJobs,
   },
 };
 
