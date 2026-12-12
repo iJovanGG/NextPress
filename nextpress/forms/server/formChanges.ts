@@ -1,5 +1,6 @@
 import { db, type DbExecutor } from "NextPress/db/client";
 import { recordOutboxEvent } from "NextPress/sync/outboxRecord";
+import { purgeCdnTag } from "NextPress/cdn/cdnTags";
 import { purgeAllForms, purgeForms } from "./formCache";
 import { resyncFormMails, syncFormMailsOf } from "./formMailTemplates";
 
@@ -34,7 +35,10 @@ export async function formTransaction<T extends { id: number } | undefined>(
     if (form) await recordOutboxEvent(tx, FORM_INVALIDATE_CHANNEL, [form.id]);
     return form;
   });
-  if (written) await afterFormWritten(written.id);
+  if (written) {
+    await afterFormWritten(written.id);
+    await purgeCdnTag("form", String(written.id));
+  }
   return written;
 }
 

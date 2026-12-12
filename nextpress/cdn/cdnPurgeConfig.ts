@@ -50,6 +50,12 @@ export function purgeIntervalSeconds(requestsPerMinute: number): number {
   return DIVISORS_OF_MINUTE.find((divisor) => divisor >= needed) ?? SECONDS_IN_MINUTE;
 }
 
+// The most seconds that a queued purge waits before the job sends it.
+export function purgeWaitSeconds(): number {
+  const settings = cdnPurgeSettings();
+  return settings.delaySeconds + purgeIntervalSeconds(settings.requestsPerMinute);
+}
+
 // node-cron has a seconds field. A full minute has to be written as second 0.
 export function purgeSchedule(requestsPerMinute: number): string {
   const interval = purgeIntervalSeconds(requestsPerMinute);

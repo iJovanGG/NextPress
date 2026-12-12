@@ -1,7 +1,7 @@
 "use server";
 
 import { requestCdnPurgeEverything } from "NextPress/cdn/cdnTags";
-import { cdnPurgeSettings, missingCdnPurgeEnv, purgeIntervalSeconds } from "NextPress/cdn/cdnPurgeConfig";
+import { missingCdnPurgeEnv, purgeWaitSeconds } from "NextPress/cdn/cdnPurgeConfig";
 import { deleteAllRouteCdnTags } from "NextPress/db/queries/routeCdnTags";
 import { canCurrentUserManageOptions } from "NextPress/guards/sectionGuards";
 
@@ -17,6 +17,5 @@ export async function purgeCdnEverything(): Promise<PurgeEverythingResult> {
   await deleteAllRouteCdnTags();
   await requestCdnPurgeEverything();
 
-  const settings = cdnPurgeSettings();
-  return { queuedWithinSeconds: settings.delaySeconds + purgeIntervalSeconds(settings.requestsPerMinute) };
+  return { queuedWithinSeconds: purgeWaitSeconds() };
 }

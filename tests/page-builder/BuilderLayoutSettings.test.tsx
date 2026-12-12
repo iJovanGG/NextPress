@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import BuilderLayoutSettings from "NextPress/page-builder/components/BuilderLayoutSettings";
 
+vi.mock("NextPress/page-builder/actions", () => ({ purgePageCdn: vi.fn() }));
+
 afterEach(cleanup);
 
 function open(missingCount = 2) {

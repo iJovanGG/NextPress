@@ -448,6 +448,7 @@ export default function BuilderPageSettings({
                 : undefined
             }
             resetContent={{ marked: resetMarked, onToggle: () => setResetMarked((marked) => !marked) }}
+            cdnPageId={pageDoc.id}
             exportContent={exportContent}
           />
         )}

@@ -22,6 +22,7 @@ const store = vi.hoisted(() => ({
 
 vi.mock("NextPress/page-builder/registry/dataLoader", () => ({ loadInitialData: vi.fn(async () => null) }));
 vi.mock("NextPress/forms/server/formCache", () => ({ loadForm: vi.fn(async (id: number) => store.forms.get(id)) }));
+vi.mock("NextPress/cdn/cdnTags", () => ({ addCdnTag: vi.fn() }));
 // Next turns this import into a reference. Here it would load the database client.
 vi.mock("NextPress/forms/actions", () => ({ submitForm: vi.fn(), prepareForm: vi.fn() }));
 vi.mock("NextPress/db/queries/forms", () => ({

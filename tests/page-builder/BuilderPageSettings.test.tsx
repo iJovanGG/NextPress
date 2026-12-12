@@ -14,6 +14,7 @@ vi.mock("NextPress/page-builder/actions", () => ({
   checkSlugAvailability: vi.fn(),
   loadPageOptionChoices: vi.fn(),
   loadTermChoices: vi.fn(),
+  purgePageCdn: vi.fn(async () => ({ queuedWithinSeconds: 12 })),
 }));
 
 const { default: BuilderPageSettings } = await import("NextPress/page-builder/components/BuilderPageSettings");
@@ -55,6 +56,24 @@ test("the Advanced tab shows the purge button with the count", () => {
 
   expect(screen.getByRole("button", { name: "Remove 3 missing elements" })).toBeTruthy();
   expect(screen.queryByLabelText("Title")).toBeNull();
+});
+
+test("the Advanced tab of a saved page shows the delete cache button, and a click says the purge is queued", async () => {
+  open(0);
+
+  fireEvent.click(screen.getByRole("tab", { name: "Advanced" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete cache" }));
+
+  expect(await screen.findByText("Purge queued. It runs within 12 seconds.")).toBeTruthy();
+});
+
+test("the Advanced tab of an unsaved page shows no delete cache button", () => {
+  const unsaved = { ...pageDoc, id: undefined } as unknown as PageDocument;
+  render(<BuilderPageSettings document={unsaved} onClose={vi.fn()} missingCount={0} onPurge={vi.fn()} exportContent={() => ""} />);
+
+  fireEvent.click(screen.getByRole("tab", { name: "Advanced" }));
+
+  expect(screen.queryByRole("button", { name: "Delete cache" })).toBeNull();
 });
 
 test("the label is singular for one missing element", () => {

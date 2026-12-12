@@ -12,7 +12,11 @@ export const loadFormData: CoreDataLoader = async ({ settings }): Promise<Displa
   if (id === undefined) return null;
 
   // Imported here, not at the top: the database client throws at import without a connection string.
+  const { addCdnTag } = await import("NextPress/cdn/cdnTags");
   const { loadForm } = await import("NextPress/forms/server/formCache");
+
+  // Tags the page also when the form does not exist, so creating it purges the page.
+  addCdnTag("form", String(id));
   const form = await loadForm(id);
   if (!form) return null;
 

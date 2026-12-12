@@ -3,6 +3,7 @@ import { currentUser, type CachedSession } from "NextPress/authentication/curren
 
 import { revalidatePath } from "next/cache";
 import { purgeCdnMenus, purgeCdnPageLists, purgeCdnUrlTrees } from "NextPress/cdn/cdnTags";
+import { isCdnPurgeOn, purgeWaitSeconds } from "NextPress/cdn/cdnPurgeConfig";
 
 import { loadOptions } from "NextPress/page-builder/registry/optionsLoader";
 import type { SimulatedPageContext } from "NextPress/page-builder/types/simulatedContext";
@@ -853,6 +854,20 @@ export async function loadPage(id: number): Promise<LoadedPage | undefined> {
     dormantContent: composed.dormantContent,
     terms: await listPageTermOptions(page.id, nextpressRegistries.taxonomies.forPageType(page.pageType)),
   };
+}
+
+export type PurgePageCdnResult = { queuedWithinSeconds: number } | { error: string };
+
+// Purges the saved urls of the page and the pages under them, as a page save does. An unsaved url change is not purged.
+export async function purgePageCdn(id: number): Promise<PurgePageCdnResult> {
+  const page = await readPage(id);
+  if (!page) return { error: "That page no longer exists." };
+  if (!(await canCurrentUserEditPage(page))) return { error: "You cannot edit that page." };
+
+  if (!isCdnPurgeOn()) return { error: "CDN is not enabled for this site." };
+
+  await purgeCdnUrlTrees(await pageRouteUrls(page.pageType, id));
+  return { queuedWithinSeconds: purgeWaitSeconds() };
 }
 
 // For Reset and the fill on OK. It does not check if the special type is free: Save does.

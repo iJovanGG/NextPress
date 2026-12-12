@@ -81,7 +81,7 @@ const taxonomyCapabilities = {
   assign: "manage_terms",
 };
 
-const { savePage } = await import("NextPress/page-builder/actions");
+const { savePage, purgePageCdn } = await import("NextPress/page-builder/actions");
 const { trashPages } = await import("../app/cpanel/(panel)/pages/deleteActions");
 const { default: CmsPage } = await import("../app/[...slug]/page");
 const { saveLayout, saveArchiveLayout, savePageTemplate } = await import("NextPress/page-builder/templateActions");
@@ -104,6 +104,11 @@ const { addCdnTag, purgeCdnTag } = await import("NextPress/cdn/cdnTags");
 const { cdnPurgeActions } = await import("NextPress/db/schema/cdnPurgeActions");
 const { purgeCdnEverything } = await import("../app/cpanel/(panel)/options/cdn/actions");
 const { runWithRequest } = await import("NextPress/request-store/requestStore");
+const { createForm } = await import("NextPress/forms/server/createForm");
+const { saveForm } = await import("NextPress/forms/server/saveForm");
+const { deleteForm } = await import("NextPress/forms/server/deleteForm");
+const { applyFormInvalidationPayload } = await import("NextPress/forms/server/formChanges");
+const { DEFAULT_FORM_OPTIONS } = await import("NextPress/forms/shared/formOptions");
 
 beforeAll(() => {
   registerCorePageTypes();
@@ -491,6 +496,31 @@ test("nothing is queued while the CDN purge is off", async () => {
   expect(await queuedPurges()).toEqual([]);
 });
 
+test("the page cache button deletes the rows of the page and its subpages and queues its path tag", async () => {
+  const page = await publishedPage("About", "about");
+  await testDb.delete(cdnPurgeActions);
+  await seedRow("/about");
+  await seedRow("/about/team");
+  await seedRow("/other");
+
+  const result = await purgePageCdn(page.id);
+
+  expect(result).toEqual({ queuedWithinSeconds: expect.any(Number) });
+  expect(await savedPaths()).toEqual(["/other"]);
+  expect(await queuedPurges()).toEqual(["path:/about"]);
+});
+
+test("the page cache button refuses while the CDN purge is off", async () => {
+  const page = await publishedPage("About", "about");
+  await seedRow("/about");
+  delete process.env.CLOUDFLARE_ZONE_ID;
+
+  const result = await purgePageCdn(page.id);
+
+  expect(result).toEqual({ error: "CDN is not enabled for this site." });
+  expect(await savedPaths()).toEqual(["/about"]);
+});
+
 test("a page template save deletes nothing", async () => {
   await seedRow("/a", ["layout:post", "pageType:post"]);
 
@@ -511,6 +541,92 @@ test("a page that shows a menu records the menu, also when the menu does not exi
   await renderPath("/about");
 
   expect(await tagsAt("/about")).toEqual(["layout:page", "menu:footer", "pageType:page"]);
+});
+
+function formLayout(settings: Record<string, unknown>): CanvasNode[] {
+  return [{ key: "form", elementId: "core:form", props: {}, settings, children: [] }];
+}
+
+test("a page that shows a form records the form, also when the form does not exist", async () => {
+  await publishedPage("About", "about");
+  await saveLayout({ pageType: "page", content: formLayout({ form: 99 }), styleSettings: {} });
+
+  await renderPath("/about");
+
+  expect(await tagsAt("/about")).toEqual(["form:99", "layout:page", "pageType:page"]);
+});
+
+test("a page that shows an existing form records the form", async () => {
+  const created = await createForm("Contact");
+  if (!created.ok) throw new Error(created.error);
+  await publishedPage("About", "about");
+  await saveLayout({ pageType: "page", content: formLayout({ form: created.form.id }), styleSettings: {} });
+
+  await renderPath("/about");
+
+  expect(await tagsAt("/about")).toEqual([`form:${created.form.id}`, "layout:page", "pageType:page"]);
+});
+
+test("a form element with no selected form records no form tag", async () => {
+  await publishedPage("About", "about");
+  await saveLayout({ pageType: "page", content: formLayout({}), styleSettings: {} });
+
+  await renderPath("/about");
+
+  expect(await tagsAt("/about")).toEqual(["layout:page", "pageType:page"]);
+});
+
+const formInput = { title: "Contact", name: "contact", submitLabel: "Send", fields: [], options: DEFAULT_FORM_OPTIONS };
+
+async function createdFormId(): Promise<number> {
+  const created = await createForm("Contact");
+  if (!created.ok) throw new Error(created.error);
+  return created.form.id;
+}
+
+async function seedFormRows(id: number) {
+  await testDb.delete(routeCdnTags);
+  await seedRow("/a", [`form:${id}`]);
+  await seedRow("/b", [`form:${id}`, "menu:footer"]);
+  await seedRow("/c", ["form:0"]);
+}
+
+test("creating a form queues a purge of its form tag", async () => {
+  const id = await createdFormId();
+
+  expect(await queuedPurges()).toEqual([`form:${id}`]);
+});
+
+test("saving a form deletes the rows of that form only and queues its form tag", async () => {
+  const id = await createdFormId();
+  await testDb.delete(cdnPurgeActions);
+  await seedFormRows(id);
+
+  const saved = await saveForm({ ...formInput, id });
+  expect(saved.ok).toBe(true);
+
+  expect(await savedPaths()).toEqual(["/c"]);
+  expect(await queuedPurges()).toEqual([`form:${id}`]);
+});
+
+test("deleting a form deletes the rows of that form only and queues its form tag", async () => {
+  const id = await createdFormId();
+  await testDb.delete(cdnPurgeActions);
+  await seedFormRows(id);
+
+  await deleteForm(id);
+
+  expect(await savedPaths()).toEqual(["/c"]);
+  expect(await queuedPurges()).toEqual([`form:${id}`]);
+});
+
+test("the form invalidation of the other instances queues no purge", async () => {
+  const id = await createdFormId();
+  await testDb.delete(cdnPurgeActions);
+
+  await applyFormInvalidationPayload([id]);
+
+  expect(await queuedPurges()).toEqual([]);
 });
 
 test("creating, saving and deleting a menu delete the rows of that menu only", async () => {

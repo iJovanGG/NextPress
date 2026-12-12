@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
+import { purgePageCdn, type PurgePageCdnResult } from "NextPress/page-builder/actions";
 import AdminButton, { SecondaryAdminButton } from "NextPress/cpanel-components/AdminButton";
 import { ErrorAlert } from "NextPress/cpanel-components/AdminAlert";
 import { inputClasses } from "NextPress/components/input-controls/types";
@@ -163,7 +164,32 @@ function ExportContentButton({ exportContent }: { exportContent: () => string })
   );
 }
 
+function PurgeCdnButton({ pageId }: { pageId: number }) {
+  const [result, setResult] = useState<PurgePageCdnResult>();
+  const [pending, startTransition] = useTransition();
+
+  const purge = () => startTransition(async () => setResult(await purgePageCdn(pageId)));
+
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <SecondaryAdminButton onClick={purge} disabled={pending}>
+        {pending ? "Deleting..." : "Delete cache"}
+      </SecondaryAdminButton>
+      <p className={HINT_CLASSES}>
+        Deletes the CDN cache of this page and of the pages under its URL. The saved URL is used, not an unsaved change.
+      </p>
+      {result && "error" in result && <ErrorAlert className="w-full">{result.error}</ErrorAlert>}
+      {result && "queuedWithinSeconds" in result && (
+        <p role="status" className={HINT_CLASSES}>
+          {`Purge queued. It runs within ${result.queuedWithinSeconds} seconds.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // The tools that change the whole document. The reset is given only where the editor has one.
+// The CDN cache button is given only for a saved page.
 export default function AdvancedSettingsTab({
   missingCount,
   onPurge,
@@ -171,6 +197,7 @@ export default function AdvancedSettingsTab({
   dormantMoves,
   specialType,
   resetContent,
+  cdnPageId,
   exportContent,
 }: {
   missingCount: number;
@@ -179,6 +206,7 @@ export default function AdvancedSettingsTab({
   reset?: { onReset: () => void; disabled?: boolean };
   specialType?: SpecialTypeOptions;
   resetContent?: ResetContentOptions;
+  cdnPageId?: number;
   exportContent: () => string;
 }) {
   return (
@@ -238,6 +266,13 @@ export default function AdvancedSettingsTab({
         <>
           <hr className="border-gray-200 dark:border-gray-800" />
           <ResetContentButton {...resetContent} />
+        </>
+      )}
+
+      {cdnPageId !== undefined && (
+        <>
+          <hr className="border-gray-200 dark:border-gray-800" />
+          <PurgeCdnButton pageId={cdnPageId} />
         </>
       )}
     </div>
