@@ -112,6 +112,8 @@ The `loadData` argument has these properties:
 
 The return value of `loadData` goes into the page HTML. Return plain data, for example objects, lists, strings, numbers, booleans and `null`. Do not return functions or class instances.
 
+> **Rule:** If anonymous visitors see the element, and its `loadData` returns data that can change, the element must use a CDN tag. Call `addCdnTag` in `loadData`. In each action that changes the data, call `purgeCdnTag` with the same tag after the save. If you do not, Cloudflare shows the old data until the cache time ends, by default 24 hours. The settings of the node and the data of core, for example a menu from `getMenu`, need no tag of yours, because core purges them. See the guide [5. The CDN cache](../how-to/notes-plugin/5-cdn-cache.md).
+
 When a function throws:
 
 - `loadData`: the public page leaves out the node. The page builder shows a placeholder.

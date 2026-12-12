@@ -1,6 +1,6 @@
 # Architecture overview
 
-This page shows how the main parts of NextPress connect. It follows a server from its start to a rendered page. Then it shows the cpanel, the addons, the caches and the media pipeline. For the reasons behind each part, it links to the [architecture decisions](../adr/). The [glossary](../../GLOSSARY.md) defines the terms.
+This page shows how the main parts of NextPress connect. It follows a server from its start to a rendered page. Then it shows the cpanel, the addons, the caches, the CDN cache and the media pipeline. For the reasons behind each part, it links to the [architecture decisions](../adr/). The [glossary](../../GLOSSARY.md) defines the terms.
 
 ## The parts
 
@@ -16,6 +16,7 @@ The app uses these outside services:
 | PostgreSQL | All the data: pages, routes, terms, users, options, addon records. |
 | Cloudflare R2 | The media files, the page stylesheets and the addon zips. MinIO takes its place for local work. |
 | Cloudflare workers and queues | They check each upload and make the image variants. |
+| Cloudflare CDN, optional | It keeps a copy of the public pages. See [The CDN cache](#the-cdn-cache). |
 | SMTP, optional | The mail. |
 | An OpenAI-compatible API, optional | The builder assistant. |
 
@@ -29,7 +30,7 @@ Next.js runs [instrumentation.ts](../../instrumentation.ts) one time for each se
 4. **Loads the addons.** The boot manager reads the addon records from the database. It downloads the zip of each active uploaded addon from R2, and unpacks it. Then it imports the compiled files of each active addon, and adds the parts from its manifest to the registries.
 5. **Starts the outbox.** From this point, the instance receives the changes that other instances make. See [Caches and instances](#caches-and-instances).
 6. **Loads the element permissions and the form mails.** They need the roles and the elements from steps 2 and 4.
-7. **Starts the timed jobs:** the upload sweep and the outbox cleanup.
+7. **Starts the timed jobs:** the upload sweep, the outbox cleanup and, when the CDN purge is on, the CDN purge job.
 
 ## The registries
 
@@ -101,6 +102,53 @@ Each instance keeps caches in its own memory, for example the site options, the 
 The change and a message go into the database in one transaction. The message is a row in the `outbox_events` table. Each instance reads the rows that it did not apply yet, and updates its caches. Thus no instance misses a change, also after a restart. See [ADR 0006](../adr/0006-an-outbox-table-for-messages-between-instances.md).
 
 One instance is the normal setup. Set `NEXTPRESS_MULTI_INSTANCE=1` only when more than one process serves the site.
+
+## The CDN cache
+
+Cloudflare can keep a copy of each public page, so most visits do not reach the server. Set `CDN_CACHE=1` to turn it on. The other CDN variables are in the [deploy guide](../how-to/deploy.md#4-add-the-github-secrets).
+
+The cached copy is the same for every visitor. For this reason, the server HTML holds nothing that is different for each visitor. For example, the color mode comes from a script in `<head>`, which reads the cookie in the browser.
+
+### CDN tags
+
+A CDN tag names one thing that a page shows, in the form `name:value`. For example, `menu:main` is on each page that shows the menu `main`. When that thing changes, a purge of its tag removes all the pages that show it.
+
+1. **The render records the tags.** During the render of a public page, core and element code call `addCdnTag`. After the response, the server writes the tags of the path to the `route_cdn_tags` table. A render for a logged-in user records nothing.
+2. **The proxy allows the cache.** [proxy.ts](../../proxy.ts) lets Cloudflare cache a path only when the table has its tags. Thus a purge can always find a cached page. The first visit to a path is not cached, and the second visit can be.
+3. **The headers.** The proxy sets `Cloudflare-CDN-Cache-Control` to `CDN_CACHE_HOURS`. It also sets `Cache-Tag` with the stored tags, the tag `page`, and one path tag for each level of the path. A request with a session cookie gets neither header.
+
+Core uses these tags:
+
+| Tag | On a page that | Purged when |
+|---|---|---|
+| `page` | Is cached. Every cached page has it. | A change has an effect on every page: a site option, the SEO options, the active theme, the theme variables, a plugin that is activated or deactivated. |
+| `path:/a`, `path:/a/b` | Has this path or a path below it. The home page has `homepage` instead. | A page or a term is saved, moved or deleted. The purge also removes the pages below its URL. |
+| `pageType:<type>` | Is of this page type. | The layout of the page type is saved. |
+| `layout:<name>` | Uses this page template. | The layout is saved. |
+| `archiveLayout:<taxonomy>` | Is an archive of this taxonomy. | The archive layout or the taxonomy is saved. |
+| `pageList:<type>` | Lists the pages of this page type, for example an archive. | A page of this type is published, unpublished or deleted. |
+| `menu:<name>` | Shows this menu. | The menu or a page in it changes. |
+| `form:<id>` | Shows this form. | The form is created, saved or deleted. |
+
+An addon can add its own tags with `addCdnTag`, and purge them with `purgeCdnTag`. The name `path` is reserved. See the [exports reference](../reference/exports.md#cdn-cache).
+
+### The purge
+
+A purge has two parts, so that a change does not wait for Cloudflare:
+
+1. **In the request.** The change deletes the stored rows that have the tag. Then it adds the purge to the `cdn_purge_actions` table, the purge queue.
+2. **In the CDN purge job.** The timed job `core:cdn-purge` sends the queued purges to the Cloudflare API after `CDN_PURGE_DELAY_SECONDS`. Only one instance sends at a time. The job sends at most `CDN_PURGE_REQUESTS_PER_MINUTE` requests, each with at most `CDN_PURGE_TAGS_PER_REQUEST` tags. A failed request stays in the queue, and the job sends it again.
+
+The job stops when the queue stays empty. A new purge wakes it on every instance.
+
+A render can start before a change and end after it. If the render finds that its stored tags are gone, it queues a purge of its path again. Thus Cloudflare does not keep the old page.
+
+The purge is on only when `CDN_CACHE=1`, `CLOUDFLARE_CACHE_PURGE_TOKEN` and `CLOUDFLARE_ZONE_ID` are set. With only `CDN_CACHE=1`, Cloudflare caches the pages, but a changed page stays old until `CDN_CACHE_HOURS` ends.
+
+### In the cpanel
+
+- **Options**, then **CDN** shows if the purge is on, the number of queued purges and the time of the last request to Cloudflare. Its **Purge everything** button clears the whole Cloudflare cache, also the addon files, the build files and the images.
+- The **Advanced** tab of the page settings in the page builder has a **Delete cache** button. It purges the saved URL of the page and the pages below it.
 
 ## Media
 

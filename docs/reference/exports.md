@@ -191,6 +191,28 @@ A key can be any string. Put your addon name at the start of each key, for examp
 
 Each item has `label`, `link`, `newTab` and `children`. `link` is `null` when the target page no longer exists or is not active.
 
+### CDN cache
+
+| Function | Description |
+|---|---|
+| `addCdnTag(name, value)` | Records that the page in the render shows `name:value`. Call it from element code or from a `loadData` function. It does nothing outside a public page render. The name `path` is reserved, and it throws. |
+| `purgeCdnTag(name, value): Promise<string[]>` | Removes the cached copies of each page that has the tag. Returns the paths of those pages. |
+| `cdnPurgeAllPages()` | Removes every cached page. Use it for a change that no tag describes. Files and images stay cached. |
+| `requestCdnTagPurge(tag)` | Queues a purge of one Cloudflare tag, `name:value` with the value URL-encoded. It does not delete the stored tags. Prefer `purgeCdnTag`. |
+| `requestCdnPurgeEverything()` | Queues a purge of the whole Cloudflare cache, also the files and the images. Prefer `cdnPurgeAllPages`. |
+
+Call `purgeCdnTag` after the change is committed. The purges go into a queue, and a timed job sends them to Cloudflare. While the CDN purge is off, the purge functions queue nothing. For example, a plugin that shows the latest notes:
+
+```ts
+// In the loadData function of the element:
+addCdnTag("notes", "latest");
+
+// In the server action that saves a note, after the commit:
+await purgeCdnTag("notes", "latest");
+```
+
+See [The CDN cache](../explanation/architecture.md#the-cdn-cache). For a full example, see the guide [5. The CDN cache](../how-to/notes-plugin/5-cdn-cache.md).
+
 ### Mail
 
 | Function | Description |

@@ -164,7 +164,7 @@ The page builder and the public pages then use the new version.
 ## Next steps
 
 - Put the plugin on another site. See [Install an addon from a zip](install-an-addon.md).
-- Load data on the server before the element renders, for example from the database. See `loadData` in [pageElements](../reference/addon-manifest.md#pageelements).
+- Load data on the server before the element renders, for example from the database. See `loadData` in [pageElements](../reference/addon-manifest.md#pageelements). If anonymous visitors see the element, add a CDN tag to that data, and purge the tag when the data changes. Else Cloudflare shows old data. See [5. The CDN cache](notes-plugin/5-cdn-cache.md).
 - Put the settings into groups on the tabs with `sections`.
 - Add a page type, an admin page or an API route. See the [addon manifest reference](../reference/addon-manifest.md).
 - Build a larger plugin with roles, a database table, admin pages and a form. See the [notes plugin guides](notes-plugin/README.md).

@@ -246,6 +246,14 @@ _Avoid_: Navigation, nav
 A menu item that an addon builds for each request, for example a login or logout link.
 _Avoid_: Dynamic link
 
+**CDN tag**:
+A label in the form `name:value` that names one thing a cached page shows, for example `menu:main`. A purge of the tag removes every cached page that has it.
+_Avoid_: Cache key, surrogate key
+
+**Purge**:
+The removal of cached pages from the Cloudflare cache. A change queues it, and the CDN purge job sends it to Cloudflare.
+_Avoid_: Invalidation (when the Cloudflare cache is meant), flush
+
 ## Media, uploads and forms
 
 **Media**:

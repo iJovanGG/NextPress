@@ -120,4 +120,4 @@ For a layout of your own, use `NextpressForm` with `NextpressFormFields` and `Ne
 4. Type a title and a note, and click **Save note**. The form shows "Thank you. The form was sent."
 5. Click **Notes**. The list shows the new note.
 
-The plugin is complete. For the full list of manifest keys, see the [addon manifest reference](../../reference/addon-manifest.md).
+Next, show the notes on a public page, and keep the cached pages up to date. See [5. The CDN cache](5-cdn-cache.md). For the full list of manifest keys, see the [addon manifest reference](../../reference/addon-manifest.md).

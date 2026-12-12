@@ -129,6 +129,7 @@ Declare the header in `manifest.json`:
 The parts of the header:
 
 - `loadData` runs on the server before the header renders. The header gets the return value as the `initialData` prop. The value goes into the page HTML, so return only the values that the header shows.
+- **Data that can change needs a CDN tag.** Cloudflare caches the pages that anonymous visitors see. If `loadData` reads data of your own, call `addCdnTag` in it, and `purgeCdnTag` when the data changes. The menu needs no tag of yours, because `getMenu` adds one. See the [CDN rule](../reference/addon-manifest.md#function-references).
 - `getMenu("primary")` reads the menu with the name `primary`. An admin makes the menus on the **Menus** page of the cpanel. `item.link` is `null` when the target page no longer exists.
 - A CSS module (`.module.css`) gives each class a unique name, so the classes of the theme cannot affect other elements. The compile puts the CSS in a stylesheet that loads with the header.
 - The colors come from [theme variables](../reference/addon-manifest.md#theme-variables), for example `--color-primary`. When an admin changes a color on the **Variables** page, the header changes with it. Do not write fixed colors.

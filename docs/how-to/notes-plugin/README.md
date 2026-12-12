@@ -1,6 +1,6 @@
 # Build a notes plugin
 
-These four guides make one plugin, `notes`, step by step. The plugin lets the site team write short notes in the cpanel.
+These five guides make one plugin, `notes`, step by step. The plugin lets the site team write short notes in the cpanel.
 
 | Guide | What you add |
 |---|---|
@@ -8,6 +8,7 @@ These four guides make one plugin, `notes`, step by step. The plugin lets the si
 | [2. Database migrations](2-database-migrations.md) | A table for the notes |
 | [3. Admin pages](3-admin-pages.md) | A cpanel page that lists the notes |
 | [4. Forms](4-forms.md) | A form that adds a note |
+| [5. The CDN cache](5-cdn-cache.md) | An element that shows the latest notes, and a purge of the cached pages when a note is added |
 
 Do the guides in this order. Each guide adds to the files of the guide before it.
 
@@ -28,10 +29,14 @@ nextpress/plugins/notes/src/
 │   ├── schema.ts
 │   ├── queries.ts
 │   └── migrations/
-└── admin-pages/
+├── admin-pages/
+│   ├── manifest.json
+│   ├── NoteList.tsx
+│   ├── NoteNew.tsx
+│   ├── noteFields.ts
+│   └── noteActions.ts
+└── elements/
     ├── manifest.json
-    ├── NoteList.tsx
-    ├── NoteNew.tsx
-    ├── noteFields.ts
-    └── noteActions.ts
+    ├── LatestNotes.tsx
+    └── latestNotesData.ts
 ```
