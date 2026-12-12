@@ -5,6 +5,7 @@ import { publicUrl } from "NextPress/media/config";
 import { pageOptionsFor } from "NextPress/page-types/pageOptionValues";
 import { pageMetadata } from "NextPress/head/pageMetadata";
 import { PAGE_STYLESHEET_OPTION } from "NextPress/registries/types/pageTypes";
+import { NO_CDN_CACHE_OPTION } from "NextPress/page-types/commonPageOptions";
 import type { RequestPage } from "NextPress/request-store/requestStore";
 import type { PageEntry } from "NextPress/db/queries/pages";
 import {
@@ -70,6 +71,7 @@ export default function PublicPage({
       path={path}
       params={params}
       searchParams={searchParams}
+      noCdnCache={page.meta[NO_CDN_CACHE_OPTION] === true}
     />
   );
 }

@@ -12,7 +12,7 @@ import { slugify } from "NextPress/db/queries/slug";
 import { urlParentPath, type PageDocument, type PageTerms } from "../hooks/usePageDocument";
 import { useSlugAvailability } from "../hooks/useSlugAvailability";
 import { CORE_PAGE_TYPE, type PageMeta } from "NextPress/registries/types/pageTypes";
-import { URL_PARENT_OPTION } from "NextPress/page-types/commonPageOptions";
+import { NO_CDN_CACHE_OPTION, URL_PARENT_OPTION } from "NextPress/page-types/commonPageOptions";
 import type { PageTaxonomyChoice } from "NextPress/page-builder/types/pageTaxonomies";
 import type { TermOption } from "NextPress/db/queries/terms";
 import MultiSelectControl from "NextPress/components/input-controls/components/MultiSelectControl";
@@ -449,6 +449,10 @@ export default function BuilderPageSettings({
             }
             resetContent={{ marked: resetMarked, onToggle: () => setResetMarked((marked) => !marked) }}
             cdnPageId={pageDoc.id}
+            noCdnCache={{
+              checked: meta[NO_CDN_CACHE_OPTION] === true,
+              onChange: (checked) => setOption(NO_CDN_CACHE_OPTION, checked),
+            }}
             exportContent={exportContent}
           />
         )}

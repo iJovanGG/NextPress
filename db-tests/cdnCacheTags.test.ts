@@ -109,6 +109,7 @@ const { saveForm } = await import("NextPress/forms/server/saveForm");
 const { deleteForm } = await import("NextPress/forms/server/deleteForm");
 const { applyFormInvalidationPayload } = await import("NextPress/forms/server/formChanges");
 const { DEFAULT_FORM_OPTIONS } = await import("NextPress/forms/shared/formOptions");
+const { NO_CDN_CACHE_OPTION } = await import("NextPress/page-types/commonPageOptions");
 
 beforeAll(() => {
   registerCorePageTypes();
@@ -208,6 +209,21 @@ test("a published page records its page type and layout tags for its path", asyn
   await renderPath("/about");
 
   expect(await tagsAt("/about")).toEqual(["layout:page", "pageType:page"]);
+});
+
+test("a page with the no CDN cache option records no tags", async () => {
+  const saved = await savePage({
+    content: [],
+    title: "About",
+    slug: "about",
+    status: "published",
+    meta: { [NO_CDN_CACHE_OPTION]: true },
+  });
+  if (!saved.ok) throw new Error(saved.error);
+
+  await renderPath("/about");
+
+  expect(await tagsAt("/about")).toBeUndefined();
 });
 
 test("a second render replaces the tags of the path", async () => {

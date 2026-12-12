@@ -6,7 +6,10 @@ import type { PageDocument } from "NextPress/page-builder/hooks/usePageDocument"
 
 vi.mock("NextPress/db/queries/slug", () => ({ slugify: (value: string) => value }));
 vi.mock("NextPress/media/actions", () => ({}));
-vi.mock("NextPress/page-types/commonPageOptions", () => ({ URL_PARENT_OPTION: "urlParentId" }));
+vi.mock("NextPress/page-types/commonPageOptions", () => ({
+  URL_PARENT_OPTION: "urlParentId",
+  NO_CDN_CACHE_OPTION: "noCdnCache",
+}));
 vi.mock("NextPress/page-builder/hooks/usePageDocument", () => ({ urlParentPath: () => "" }));
 
 // Server actions: the modal imports them, and they reach the database.
@@ -288,6 +291,15 @@ test("the select is disabled on a page whose type has no registered default, wit
 
   expect(specialSelect()!.disabled).toBe(true);
   expect(screen.getByText("Assign another page to Home first")).toBeTruthy();
+});
+
+test("the no CDN cache toggle puts the option into the meta that OK gives back", () => {
+  const { setMeta } = openSpecial();
+
+  fireEvent.click(screen.getByLabelText("Do not save this page in the CDN cache"));
+  fireEvent.click(screen.getByRole("button", { name: "OK" }));
+
+  expect(setMeta).toHaveBeenCalledWith(expect.objectContaining({ meta: { noCdnCache: true } }));
 });
 
 test("OK gives the chosen type back, and a type fills an empty page", () => {

@@ -53,8 +53,11 @@ export default async function RenderedPage({
   path,
   params,
   searchParams,
+  noCdnCache = false,
 }: {
   page: PageToRender;
+  // With no stored tags, the proxy does not let Cloudflare cache the path.
+  noCdnCache?: boolean;
   // The base path of the request, without the query string: the key of its CDN tags.
   path: string;
   // What the caller adds to the base request context. The layout name comes from the composed tree.
@@ -105,7 +108,7 @@ export default async function RenderedPage({
 
   // A signed-in render can differ from the anonymous one, so it records nothing.
   // The callback runs after the response, so it sees the tags of the whole render.
-  if (context.user === undefined) after(() => recordRouteTags(path, [...context.cdnTags], hadStoredTags));
+  if (context.user === undefined && !noCdnCache) after(() => recordRouteTags(path, [...context.cdnTags], hadStoredTags));
 
   return (
     <div className="flex flex-1 flex-col">

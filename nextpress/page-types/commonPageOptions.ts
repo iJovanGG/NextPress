@@ -7,6 +7,9 @@ export const URL_PARENT_OPTION = "core:urlParentId";
 // The page's main picture, a picked media file.
 export const FEATURED_IMAGE_OPTION = "core:featuredImage";
 
+// True keeps the page out of the CDN cache. The Advanced tab of the page settings sets it.
+export const NO_CDN_CACHE_OPTION = "core:noCdnCache";
+
 export const SEO_GROUP = "seo";
 
 export const META_DESCRIPTION_OPTION = "core:metaDescription";
@@ -34,6 +37,7 @@ export const COMMON_PAGE_OPTION_GROUPS = [
 // The options every page type gets, declared by core.
 export const COMMON_PAGE_OPTIONS = [
   { type: "hidden" as const, key: URL_PARENT_OPTION, pageType: ALL_PAGE_TYPES },
+  { type: "hidden" as const, key: NO_CDN_CACHE_OPTION, pageType: ALL_PAGE_TYPES },
   {
     type: "filepicker" as const,
     key: FEATURED_IMAGE_OPTION,

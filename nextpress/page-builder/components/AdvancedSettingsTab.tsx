@@ -188,6 +188,25 @@ function PurgeCdnButton({ pageId }: { pageId: number }) {
   );
 }
 
+export interface NoCdnCacheOptions {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+function NoCdnCacheToggle({ checked, onChange }: NoCdnCacheOptions) {
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-400">
+        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+        Do not save this page in the CDN cache
+      </label>
+      <p className={HINT_CLASSES}>
+        Each visit to this page then reaches the server. Save applies it, and deletes the cached copy of the page.
+      </p>
+    </div>
+  );
+}
+
 // The tools that change the whole document. The reset is given only where the editor has one.
 // The CDN cache button is given only for a saved page.
 export default function AdvancedSettingsTab({
@@ -198,6 +217,7 @@ export default function AdvancedSettingsTab({
   specialType,
   resetContent,
   cdnPageId,
+  noCdnCache,
   exportContent,
 }: {
   missingCount: number;
@@ -207,6 +227,7 @@ export default function AdvancedSettingsTab({
   specialType?: SpecialTypeOptions;
   resetContent?: ResetContentOptions;
   cdnPageId?: number;
+  noCdnCache?: NoCdnCacheOptions;
   exportContent: () => string;
 }) {
   return (
@@ -266,6 +287,13 @@ export default function AdvancedSettingsTab({
         <>
           <hr className="border-gray-200 dark:border-gray-800" />
           <ResetContentButton {...resetContent} />
+        </>
+      )}
+
+      {noCdnCache && (
+        <>
+          <hr className="border-gray-200 dark:border-gray-800" />
+          <NoCdnCacheToggle {...noCdnCache} />
         </>
       )}
 
