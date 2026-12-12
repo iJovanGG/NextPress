@@ -103,6 +103,25 @@ body.has-cpanel-bar {
   padding-top: 2rem;
 }
 
+/* The neutral grays of the cpanel dark mode, not the blue-tinted site grays. The bar's menus are inside it, so they get them too. */
+#np-cpanel-bar {
+  @variant dark {
+    --color-gray-25: #fafafa;
+    --color-gray-50: #fafafa;
+    --color-gray-100: #efefef;
+    --color-gray-200: #dbdbdb;
+    --color-gray-300: #c7c7c7;
+    --color-gray-400: #a8a8a8;
+    --color-gray-500: #737373;
+    --color-gray-600: #555555;
+    --color-gray-700: #363636;
+    --color-gray-800: #262626;
+    --color-gray-900: #121212;
+    --color-gray-950: #000000;
+    --color-gray-dark: #262626;
+  }
+}
+
 /* The width of boxed content: the default of a boxed container, and the theme header.
    A theme sets its own value on :root. */
 :where(:root) {

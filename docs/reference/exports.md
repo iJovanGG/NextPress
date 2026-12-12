@@ -321,7 +321,7 @@ The server render does not know the time zone of the browser. During that render
 | `typographyToCss(value)` | Changes a typography value to inline CSS properties. |
 | `nextpressIcon(setting): string` | The SVG code of an icon control value, or `""`. For server code. |
 | `IconControlSetting` (type) | The value of an icon control. |
-| `setModeBodyClass(mode)` | Sets the color mode of the site: `"dark"`, `"light"` or `"device"`. For browser code. |
+| `setColorMode(mode)` | Sets the color mode of the site: `"dark"`, `"light"` or `"device"`. It saves the mode in a cookie and puts the class on `<html>`. For browser code. |
 | `ColorMode` (type) | The type of `mode`. |
 | `ClientSlot` | Used by the compile. A server-only page renders its client components through it. Do not use it directly. |
 | `PAGE_STYLESHEET_OPTION`, `URL_PARENT_OPTION` | The page option keys of the page stylesheet and of the parent term of the URL. |
@@ -343,7 +343,7 @@ The compile gives a browser bundle a smaller version of `nextpress/exports`. It 
 
 - `formatDate`, `formatDateMedium`, `formatMonthYear`, `formatDateTime`, `formatDateTimeLong`, `formatBytes`
 - `useSiteDateFormat`
-- `setModeBodyClass`
+- `setColorMode`
 - `typographyToCss`
 - `NextpressMedia`
 - `ServerException`

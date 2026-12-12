@@ -23,9 +23,8 @@ export function useCpanelTheme(): ThemeState {
   return state;
 }
 
-// The light/dark choice and its cookie. The cpanel and the bar on a live page
-// each apply it to their own box.
-export function CpanelThemeProvider({
+// The light/dark choice of the cpanel and its cookie.
+function CpanelThemeProvider({
   initialTheme,
   children,
 }: {
@@ -34,9 +33,9 @@ export function CpanelThemeProvider({
 }) {
   const [theme, setThemeState] = useState(initialTheme);
 
-  const setTheme = (next: CpanelTheme) => {
-    writeCpanelThemeCookie(next);
-    setThemeState(next);
+  const setTheme = (chosenTheme: CpanelTheme) => {
+    writeCpanelThemeCookie(chosenTheme);
+    setThemeState(chosenTheme);
   };
 
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
@@ -77,9 +76,9 @@ function CpanelBox({
   const { theme } = useCpanelTheme();
   const themeClass = cpanelThemeClass(theme) ?? "";
 
-  // The site's color mode class on the body would reach into the builder canvas, which sets its own.
+  // The site's color mode class on <html> would reach into the builder canvas, which sets its own.
   useLayoutEffect(() => {
-    const { classList } = document.body;
+    const { classList } = document.documentElement;
     const siteModes = ["dark", "light"].filter((mode) => classList.contains(mode));
     classList.remove(...siteModes);
     return () => classList.add(...siteModes);

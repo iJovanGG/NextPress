@@ -4,7 +4,8 @@ import { useCallback, useRef, useState } from "react";
 import { ChevronDownIcon, MenuIcon } from "NextPress/cpanel-components/icons";
 import { useSidebar } from "./SidebarContext";
 import { useDismiss } from "NextPress/cpanel-components/useDismiss";
-import { UserMenuPanel, type CpanelUser } from "NextPress/cpanel-components/UserMenu";
+import { itemClasses, UserMenuPanel, type CpanelUser } from "NextPress/cpanel-components/UserMenu";
+import ThemeToggleButton from "NextPress/cpanel-components/theme/ThemeToggleButton";
 
 export default function AdminHeader({ user }: { user: CpanelUser }) {
   const { toggle } = useSidebar();
@@ -49,7 +50,12 @@ function UserDropdown({ user }: { user: CpanelUser }) {
       </button>
 
       {open && (
-        <UserMenuPanel user={user} onNavigate={close} className="absolute right-0 mt-2.5" />
+        <UserMenuPanel
+          user={user}
+          modeToggle={<ThemeToggleButton className={itemClasses} />}
+          onNavigate={close}
+          className="absolute right-0 mt-2.5"
+        />
       )}
     </div>
   );

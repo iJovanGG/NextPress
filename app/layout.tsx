@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { cookies } from "next/headers";
-import { COLOR_MODE_COOKIE, parseColorMode } from "NextPress/exports/setModeBodyClass";
+import { COLOR_MODE_SCRIPT } from "NextPress/exports/colorMode";
+import ColorModeRestore from "NextPress/head/ColorModeRestore";
+import InlineScript from "NextPress/head/InlineScript";
 import Bootstrapper from "NextPress/bootstraps/Bootstrapper";
 import { RegistryPrecedenceAnchor } from "NextPress/head/HeadTags";
 import { RequiredPrecedenceAnchor } from "NextPress/addon-runtime/slot/AddonStylesheet";
@@ -30,18 +31,23 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const [{ locale }, dateSettings] = await Promise.all([getSiteSettings(), getSiteDateSettings()]);
-  const mode = parseColorMode((await cookies()).get(COLOR_MODE_COOKIE)?.value);
 
   return (
+    // The color mode script adds a class to <html> before React hydrates.
     <html
       lang={locale}
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <InlineScript code={COLOR_MODE_SCRIPT} />
+      </head>
       {/* The cpanel bar's inline script adds classes to the body before React hydrates. */}
       <body
         suppressHydrationWarning
-        className={`np-main-content flex min-h-full flex-col ${mode ?? ""}`.trim()}
+        className="np-main-content flex min-h-full flex-col"
       >
+        <ColorModeRestore />
         <RegistryPrecedenceAnchor />
         <RequiredPrecedenceAnchor />
         <Bootstrapper />

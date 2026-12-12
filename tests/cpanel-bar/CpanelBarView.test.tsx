@@ -23,7 +23,7 @@ afterEach(cleanup);
 
 function renderBar() {
   const user = { id: "u1", name: "Ada", email: "ada@example.com" };
-  return render(<CpanelBarView user={user} items={[]} initialTheme={undefined} />);
+  return render(<CpanelBarView user={user} items={[]} />);
 }
 
 test("each icon of the bar has its own size, so it is small before the CSS loads", () => {

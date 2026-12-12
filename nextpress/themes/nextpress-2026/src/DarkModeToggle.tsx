@@ -1,10 +1,10 @@
 "use client";
 
 import type { MouseEvent } from "react";
-import { setModeBodyClass } from "nextpress/exports";
+import { setColorMode } from "nextpress/exports";
 import s from "./DarkModeToggle.module.css";
 
-// The nearest mode class wins: the body on a page, the canvas box in the builder.
+// The nearest mode class wins: <html> on a page, the canvas box in the builder.
 function isDark(button: HTMLElement): boolean {
   const mode = button.closest(".dark, .light");
   if (mode) return mode.classList.contains("dark");
@@ -12,7 +12,7 @@ function isDark(button: HTMLElement): boolean {
 }
 
 function toggle(event: MouseEvent<HTMLButtonElement>) {
-  setModeBodyClass(isDark(event.currentTarget) ? "light" : "dark");
+  setColorMode(isDark(event.currentTarget) ? "light" : "dark");
 }
 
 export default function DarkModeToggle() {

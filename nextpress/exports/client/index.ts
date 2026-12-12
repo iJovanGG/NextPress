@@ -21,8 +21,8 @@ export { useSiteDateFormat } from "NextPress/site-options/SiteSettingsProvider";
 export type { SiteDateFormatters } from "NextPress/site-options/SiteSettingsProvider";
 
 // Also in the server barrel: a client element switches the color mode.
-export { setModeBodyClass } from "NextPress/exports/setModeBodyClass";
-export type { ColorMode } from "NextPress/exports/setModeBodyClass";
+export { setColorMode } from "NextPress/exports/colorMode";
+export type { ColorMode } from "NextPress/exports/colorMode";
 
 // Also in the server barrel: a client element styles its own parts the same way.
 export { typographyToCss } from "NextPress/components/input-controls/typography";

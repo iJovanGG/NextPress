@@ -10,7 +10,7 @@ const browserSnapshot = () => false;
 
 // React refuses to create a <script> in a browser render, such as the in-place 404. The server
 // HTML already ran it, so the browser render leaves it out.
-export default function CpanelBarScript({ code }: { code: string }) {
+export default function InlineScript({ code }: { code: string }) {
   const matchesServerHtml = useSyncExternalStore(noSubscription, browserSnapshot, serverSnapshot);
   if (!matchesServerHtml) return null;
   return <script dangerouslySetInnerHTML={{ __html: code }} />;

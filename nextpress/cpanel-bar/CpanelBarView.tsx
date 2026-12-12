@@ -5,42 +5,25 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDownIcon, GridIcon, MenuIcon } from "NextPress/cpanel-components/icons";
 import { useDismiss } from "NextPress/cpanel-components/useDismiss";
 import { itemClasses, UserMenuContent, UserMenuPanel, type CpanelUser } from "NextPress/cpanel-components/UserMenu";
-import { CpanelThemeProvider, useCpanelTheme } from "NextPress/cpanel-components/theme/CpanelRoot";
-import type { CpanelTheme } from "NextPress/cpanel-components/theme/cpanelThemeCookie";
 import { BAR_BODY_CLASS, BAR_ID } from "./barDom";
+import SiteModeToggleButton from "./SiteModeToggleButton";
 import { fitCpanelBar } from "./fitCpanelBar";
 import type { TopbarItem } from "./topbarItemRegistry";
 
 const buttonClasses =
   "flex h-8 shrink-0 items-center gap-2 px-3 text-theme-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5";
 
-export default function CpanelBarView({
-  user,
-  items,
-  initialTheme,
-}: {
-  user: CpanelUser;
-  items: TopbarItem[];
-  initialTheme: CpanelTheme | undefined;
-}) {
-  return (
-    <CpanelThemeProvider initialTheme={initialTheme}>
-      <Bar user={user} items={items} />
-    </CpanelThemeProvider>
-  );
-}
+const modeToggle = <SiteModeToggleButton className={itemClasses} />;
 
-function Bar({ user, items }: { user: CpanelUser; items: TopbarItem[] }) {
+export default function CpanelBarView({ user, items }: { user: CpanelUser; items: TopbarItem[] }) {
   const bar = useRef<HTMLDivElement>(null);
-  const { theme } = useCpanelTheme();
 
-  // The inline script sets these before the first paint. This keeps them right
-  // across client navigation, which runs no script, and after the toggle.
+  // The inline script sets it before the first paint. This keeps it right
+  // across client navigation, which runs no script.
   useLayoutEffect(() => {
-    const classes = [BAR_BODY_CLASS, theme].filter((name): name is string => Boolean(name));
-    document.body.classList.add(...classes);
-    return () => document.body.classList.remove(...classes);
-  }, [theme]);
+    document.body.classList.add(BAR_BODY_CLASS);
+    return () => document.body.classList.remove(BAR_BODY_CLASS);
+  }, []);
 
   useLayoutEffect(() => {
     const element = bar.current;
@@ -111,7 +94,12 @@ function UserDropdown({ user }: { user: CpanelUser }) {
       </button>
 
       {open && (
-        <UserMenuPanel user={user} onNavigate={close} className="absolute right-2 top-full mt-1" />
+        <UserMenuPanel
+          user={user}
+          modeToggle={modeToggle}
+          onNavigate={close}
+          className="absolute right-2 top-full mt-1"
+        />
       )}
     </div>
   );
@@ -163,7 +151,7 @@ function Burger({ user, items }: { user: CpanelUser; items: TopbarItem[] }) {
               <hr className="mb-3 border-gray-200 dark:border-gray-800" />
             </>
           )}
-          <UserMenuContent user={user} onNavigate={close} />
+          <UserMenuContent user={user} modeToggle={modeToggle} onNavigate={close} />
         </div>
       )}
     </div>

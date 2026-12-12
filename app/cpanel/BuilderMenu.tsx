@@ -7,7 +7,8 @@ import { MenuIcon, UserCircleIcon } from "NextPress/cpanel-components/icons";
 import { useExitLinkGuard } from "NextPress/page-builder/exitGuard";
 import MenuNav from "./MenuNav";
 import { useDismiss } from "NextPress/cpanel-components/useDismiss";
-import { UserMenuPanel, type CpanelUser } from "NextPress/cpanel-components/UserMenu";
+import { itemClasses, UserMenuPanel, type CpanelUser } from "NextPress/cpanel-components/UserMenu";
+import ThemeToggleButton from "NextPress/cpanel-components/theme/ThemeToggleButton";
 
 // The page builder's menu: an icon rail that opens over the page, never beside
 // it, so the canvas keeps its width. The wrapper holds the rail's place in the
@@ -108,7 +109,12 @@ function UserButton({ user, wide }: { user: CpanelUser; wide: boolean }) {
 
       {/* Past the aside's padding, beside the menu rather than over it. */}
       {open && (
-        <UserMenuPanel user={user} onNavigate={close} className="absolute bottom-4 left-full ml-8" />
+        <UserMenuPanel
+          user={user}
+          modeToggle={<ThemeToggleButton className={itemClasses} />}
+          onNavigate={close}
+          className="absolute bottom-4 left-full ml-8"
+        />
       )}
     </div>
   );

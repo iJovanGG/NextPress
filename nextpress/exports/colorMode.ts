@@ -10,15 +10,25 @@ export const COLOR_MODE_EVENT = "np-color-mode";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
-// The layout reads the cookie and sets the same class on the body, so the server HTML is right.
-export function parseColorMode(value: string | undefined): "dark" | "light" | undefined {
+// Runs in <head> before the first paint. The server HTML has no mode class, so a cached page fits every visitor.
+export const COLOR_MODE_SCRIPT = `(function(){
+  var mode = document.cookie.match(/(?:^|; )${COLOR_MODE_COOKIE}=(dark|light)(?:;|$)/);
+  if (mode) document.documentElement.classList.add(mode[1]);
+})()`;
+
+function parseColorMode(value: string | undefined): "dark" | "light" | undefined {
   return value === "dark" || value === "light" ? value : undefined;
+}
+
+// Browser only. Undefined for "device".
+export function savedColorMode(): "dark" | "light" | undefined {
+  const cookie = document.cookie.match(new RegExp(`(?:^|; )${COLOR_MODE_COOKIE}=([^;]*)`))?.[1];
+  return parseColorMode(cookie);
 }
 
 // Browser only. The saved mode, with "device" resolved to the system setting.
 export function isSavedModeDark(): boolean {
-  const cookie = document.cookie.match(new RegExp(`(?:^|; )${COLOR_MODE_COOKIE}=([^;]*)`))?.[1];
-  const saved = parseColorMode(cookie);
+  const saved = savedColorMode();
   if (saved !== undefined) return saved === "dark";
   return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
@@ -40,9 +50,9 @@ function setCanvasClass(mode: ColorMode) {
   canvas.classList.add(dark ? "dark" : "light");
 }
 
-// Browser only. Saves the mode in a cookie and sets it on the body now. In the builder
-// the canvas box takes the place of the body, so the body stays without a mode class.
-export function setModeBodyClass(mode: ColorMode): void {
+// Browser only. Saves the mode in a cookie and sets it on <html> now. In the builder
+// the canvas box takes the place of <html>, so <html> stays without a mode class.
+export function setColorMode(mode: ColorMode): void {
   writeCookie(mode);
   window.dispatchEvent(new CustomEvent(COLOR_MODE_EVENT, { detail: mode }));
   if (globalThis.__NEXTPRESS_BUILDER__ === true) {
@@ -50,6 +60,7 @@ export function setModeBodyClass(mode: ColorMode): void {
     return;
   }
 
-  document.body.classList.remove("dark", "light");
-  if (mode !== "device") document.body.classList.add(mode);
+  const { classList } = document.documentElement;
+  classList.remove("dark", "light");
+  if (mode !== "device") classList.add(mode);
 }

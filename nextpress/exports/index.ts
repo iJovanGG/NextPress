@@ -657,8 +657,8 @@ export function formatSiteDateTime(value: Date | string | number): Promise<strin
 
 // Sets the site's color mode: "dark", "light", or "device" (the system setting).
 // Browser only. It saves a cookie and sets the class on the body.
-export { setModeBodyClass } from "NextPress/exports/setModeBodyClass";
-export type { ColorMode } from "NextPress/exports/setModeBodyClass";
+export { setColorMode } from "NextPress/exports/colorMode";
+export type { ColorMode } from "NextPress/exports/colorMode";
 
 // The host's TypographyValue -> CSS mapping, for an element that styles one of
 // its own parts from its own typography setting.

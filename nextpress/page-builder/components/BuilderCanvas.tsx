@@ -88,7 +88,7 @@ import { filterOutcome, isOmitted } from "NextPress/filters/filterOutcome";
 import { withoutOmittedLayout } from "../canvas/shownTree";
 import PageTree from "./PageTree";
 import { nodeClass } from "NextPress/page-builder/element-settings/pageCss";
-import { setModeBodyClass } from "NextPress/exports/setModeBodyClass";
+import { setColorMode } from "NextPress/exports/colorMode";
 import BuilderAssistant from "./BuilderAssistant";
 import type { AssistantModels } from "../assistant/assistantChoice";
 
@@ -482,7 +482,7 @@ export default function BuilderCanvas({
     setTreeOpen((open) => !open);
   };
   useModifierShortcut("g", toggleTree);
-  const toggleDark = () => setModeBodyClass(canvasDark ? "light" : "dark");
+  const toggleDark = () => setColorMode(canvasDark ? "light" : "dark");
   useModifierShortcut("d", toggleDark);
   // A layout exports its whole tree; a page or page template only its regions.
   const editsLayout = templateEditor !== undefined && !templateEditor.lockLayout;

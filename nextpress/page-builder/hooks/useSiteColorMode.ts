@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { COLOR_MODE_EVENT, isSavedModeDark, type ColorMode } from "NextPress/exports/setModeBodyClass";
+import { COLOR_MODE_EVENT, isSavedModeDark, type ColorMode } from "NextPress/exports/colorMode";
 
-// The canvas follows the site's color mode: the saved one at start, then each setModeBodyClass call.
+// The canvas follows the site's color mode: the saved one at start, then each setColorMode call.
 export function useSiteColorMode(setDark: (dark: boolean) => void): void {
   useEffect(() => {
     setDark(isSavedModeDark());
